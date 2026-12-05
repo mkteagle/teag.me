@@ -1,4 +1,4 @@
-import { blockDestination, blockIsVisible, isLinkPageImage, rabbitsSongSlug, type LinkBlock, type LinkPageContent, type RowStyle } from "./model";
+import { blockDestination, blockIsVisible, isLinkPageImage, linkPageShareImage, rabbitsSongSlug, type LinkBlock, type LinkPageContent, type RowStyle } from "./model";
 
 import { songPlayerScript } from "./song-player";
 
@@ -115,6 +115,7 @@ export function renderLinkPage(content: LinkPageContent, slug: string, canonical
         return renderBlock(block, basePath, showThumbnail, content.rowStyle ?? "plain", songScripts?.grants.get(block.id));
       }).join("")}</section>`;
   };
+  const shareImage = canonical && linkPageShareImage(content) ? `${escape(canonical)}/image` : "";
   const featured = section("featured", "");
   const latest = content.showLatest ? section("latest", content.latestHeading, content.newestFirst) : "";
   const pinned = content.showPinned ? section("pinned", content.pinnedHeading) : "";
@@ -125,7 +126,8 @@ export function renderLinkPage(content: LinkPageContent, slug: string, canonical
     ${canonical ? `<link rel="canonical" href="${escape(canonical)}">
     <meta property="og:type" content="website"><meta property="og:url" content="${escape(canonical)}">
     <meta property="og:title" content="${escape(name)}">
-    ${content.cover || content.avatar ? `<meta property="og:image" content="${escape(canonical)}/image">` : ""}` : ""}
+    ${shareImage ? `<meta property="og:image" content="${shareImage}">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${shareImage}">` : ""}` : ""}
     <meta name="description" content="${escape(content.bio)}"><meta property="og:description" content="${escape(content.bio)}">
     <style>${layout}</style><style>${isolatedCss(content.css)}</style></head>
     <body style="${escape(style)}"><main id="link-page"><div id="cover">${image(content.cover, "link-page__cover-image")}</div>

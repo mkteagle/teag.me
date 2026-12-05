@@ -331,6 +331,11 @@ export function LinkPageEditor({ id, slug, initial, initialVersion, isPublished,
                   <Size label="Space between avatar and name" value={content.avatarGap} min={0} max={80} onChange={(value) => change("avatarGap", value)} />
                 </div>
               </EditorPanel>
+              <EditorPanel label="Share preview">
+                <p className="text-sm text-muted-foreground">This image appears when you share the page link. The cover photo or avatar is used when no share image is set.</p>
+                {content.featuredImage && <img src={content.featuredImage} alt="Current share preview" className="max-h-36 max-w-full rounded-lg border object-contain" />}
+                <ImageField label="Share preview image" value={content.featuredImage ?? ""} size={1_200} onChange={(value) => change("featuredImage", value)} />
+              </EditorPanel>
               <EditorPanel label="Page colors and rows">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Color label="Background" value={content.background} onChange={(value) => change("background", value)} />

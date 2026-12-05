@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { blockDestination, blockIsVisible, isLinkPageImage, isPageSlug, rabbitsSongSlug } from "@/lib/link-pages/model";
+import { blockDestination, blockIsVisible, isLinkPageImage, isPageSlug, linkPageShareImage, rabbitsSongSlug } from "@/lib/link-pages/model";
 import { pageContentPolicy, renderLinkPage } from "@/lib/link-pages/render";
 import { captureSongPlay, issueSongPlayGrant, songScriptPolicy, streamRabbitsSong, verifySongPlayGrant } from "@/lib/link-pages/song-stream";
 import { publicLinkPage, recordLinkPageEvent } from "@/lib/link-pages/store";
@@ -45,7 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
   }
 
   if (socialImage) {
-    const image = page.content.cover || page.content.avatar;
+    const image = linkPageShareImage(page.content);
     if (!isLinkPageImage(image)) return missing();
     const [mime, encoded] = image.slice(5).split(";base64,");
     return new Response(Uint8Array.from(Buffer.from(encoded, "base64")), {

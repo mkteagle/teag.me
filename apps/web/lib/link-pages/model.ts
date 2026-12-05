@@ -25,6 +25,7 @@ export type LinkPageContent = {
   bio: string;
   cover: string;
   avatar: string;
+  featuredImage?: string;
   coverHeight: number;
   coverPosition: number;
   avatarSize: number;
@@ -113,6 +114,10 @@ function string(value: unknown, length: number) {
   return value;
 }
 
+export function linkPageShareImage(content: LinkPageContent) {
+  return content.featuredImage || content.cover || content.avatar;
+}
+
 function image(value: unknown) {
   const data = string(value, maxImageLength);
   if (data && !isLinkPageImage(data)) throw new Error("Choose a JPEG, PNG, or WebP image.");
@@ -165,9 +170,11 @@ export function validateContent(value: unknown, publishing: boolean): LinkPageCo
     return { id, type, section, createdAt: number(block.createdAt ?? 0, 0, 8_640_000_000_000_000), url: url.trim(), audio: audio.trim(), title: string(block.title, 150).trim(),
       description: string(block.description, 1_000).trim(), image: image(block.image), hidden: toggle(block.hidden), rowStyle: rowStyle(block.rowStyle) };
   });
+  const featuredImage = image(content.featuredImage ?? "");
   const result: LinkPageContent = {
     name: string(content.name, 100).trim(), bio: string(content.bio, 500).trim(),
     cover: image(content.cover), avatar: image(content.avatar),
+    ...(featuredImage && { featuredImage }),
     coverHeight: number(content.coverHeight, 80, 520), coverPosition: number(content.coverPosition, 0, 100),
     avatarSize: number(content.avatarSize, 32, 140), avatarBorder: number(content.avatarBorder, 0, 16),
     avatarBorderColor: color(content.avatarBorderColor), avatarOverlap: number(content.avatarOverlap, 0, 100),
