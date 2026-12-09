@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const storeUrl = "https://apps.apple.com/app/id6784932487";
-const supportEmail = "hello@kindlingsignal.com";
+const supportEmail = "support@kindlingsignal.com";
 
 const features = [
   ["Preview the destination", "See the domain and full URL before you decide to open it."],
