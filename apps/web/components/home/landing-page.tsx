@@ -148,7 +148,13 @@ export function LandingPage() {
       <footer className="border-t">
         <div className="full-bleed flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-muted-foreground">
           <Link href="/" className="flex items-center gap-2 font-semibold text-foreground"><TeagMark tileClassName="h-6 w-5" />teag.me</Link>
-          <nav className="flex flex-wrap gap-4" aria-label="Footer"><Link href="/scanner">Scanner</Link><Link href="/docs">Docs</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></nav>
+          <nav className="flex flex-wrap gap-4" aria-label="Footer">
+            <Link href="/scanner">Scanner</Link>
+            <Link href="/scanner#support">Scanner support</Link>
+            <Link href="/docs">Docs</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </nav>
         </div>
       </footer>
     </>

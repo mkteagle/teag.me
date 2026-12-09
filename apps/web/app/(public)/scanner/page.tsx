@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 const storeUrl = "https://apps.apple.com/app/id6784932487";
+const supportEmail = "hello@kindlingsignal.com";
 
 const features = [
   ["Preview the destination", "See the domain and full URL before you decide to open it."],
@@ -23,9 +24,10 @@ export default function ScannerPage() {
       <header className="border-b">
         <div className="full-bleed flex flex-wrap items-center justify-between gap-4 py-4">
           <Link href="/" aria-label="teag.me home"><ScannerWordmark showTag={false} /></Link>
-          <nav aria-label="Scanner" className="flex items-center gap-5 text-sm font-semibold">
+          <nav aria-label="Scanner" className="flex flex-wrap items-center gap-5 text-sm font-semibold">
             <Link href="#details" className="hover:text-accent">Features</Link>
             <Link href="#pricing" className="hover:text-accent">Pricing</Link>
+            <Link href="#support" className="hover:text-accent">Support</Link>
             <a href={storeUrl} className="hidden hover:text-accent sm:inline" data-marketing-cta="app_store_header">Get the app</a>
           </nav>
         </div>
@@ -61,11 +63,22 @@ export default function ScannerPage() {
             <AppStoreBadge href={storeUrl} analyticsAction="app_store_pricing" />
           </div>
         </section>
+
+        <section id="support" aria-labelledby="scanner-support" className="scroll-mt-6 border-t py-10 sm:py-14">
+          <h2 id="scanner-support" className="text-3xl font-extrabold tracking-tight">Scanner support</h2>
+          <p className="mt-3 max-w-[52ch] leading-relaxed text-muted-foreground">
+            Contact Kindling Signal for help with teag.me Scanner, including scanning, account access, and subscriptions.
+          </p>
+          <a href={`mailto:${supportEmail}`} className="mt-4 inline-flex min-h-11 items-center break-all font-semibold text-accent underline underline-offset-4">
+            {supportEmail}
+          </a>
+        </section>
       </main>
       <footer className="border-t">
         <div className="full-bleed flex flex-wrap items-center justify-between gap-4 py-6 text-sm text-muted-foreground">
           <Link href="/" aria-label="teag.me home"><ScannerWordmark showTag={false} logoSize={22} /></Link>
           <nav className="flex flex-wrap gap-4" aria-label="Footer">
+            <Link href="#support">Support</Link>
             <Link href="/scanner/privacy">Privacy</Link><Link href="/scanner/terms">Terms</Link><Link href="/scanner/delete-account">Delete account</Link>
           </nav>
         </div>

@@ -44,7 +44,7 @@ export default function ScannerTermsPage() {
           An account is optional. You can permanently delete your account and synced data inside the app from History &gt; Account &gt; Delete account, or at our <a href="/scanner/delete-account">account deletion page</a>. Account deletion removes your profile, authentication records, synced URL history, tracked QR codes, their scan analytics, and your teag.me entitlement record. Deletion cannot be undone.
         </p>
         <p>
-          Deleting your account does not cancel an Apple subscription. You must manage or cancel App Store billing separately through your Apple ID subscription settings. If you delete an account with an active subscription, contact <a href="mailto:hello@teag.me">hello@teag.me</a> if you need help associating a valid purchase with a new account.
+          Deleting your account does not cancel an Apple subscription. You must manage or cancel App Store billing separately through your Apple ID subscription settings. If you delete an account with an active subscription, contact <a href="/scanner#support">Scanner support</a> if you need help associating a valid purchase with a new account.
         </p>
       </LegalSection>
 
@@ -149,8 +149,7 @@ export default function ScannerTermsPage() {
 
       <LegalSection title="Contact">
         <p>
-          Questions about these Terms? Reach us at{" "}
-          <a href="mailto:hello@teag.me">hello@teag.me</a>.
+          Questions about these Terms? Contact <a href="/scanner#support">Scanner support</a>.
         </p>
       </LegalSection>
     </LegalShell>
