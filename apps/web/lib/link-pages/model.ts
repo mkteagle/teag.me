@@ -26,6 +26,7 @@ export type LinkPageContent = {
   cover: string;
   avatar: string;
   featuredImage?: string;
+  favicon?: string;
   coverHeight: number;
   coverPosition: number;
   avatarSize: number;
@@ -171,10 +172,12 @@ export function validateContent(value: unknown, publishing: boolean): LinkPageCo
       description: string(block.description, 1_000).trim(), image: image(block.image), hidden: toggle(block.hidden), rowStyle: rowStyle(block.rowStyle) };
   });
   const featuredImage = image(content.featuredImage ?? "");
+  const favicon = image(content.favicon ?? "");
   const result: LinkPageContent = {
     name: string(content.name, 100).trim(), bio: string(content.bio, 500).trim(),
     cover: image(content.cover), avatar: image(content.avatar),
     ...(featuredImage && { featuredImage }),
+    ...(favicon && { favicon }),
     coverHeight: number(content.coverHeight, 80, 520), coverPosition: number(content.coverPosition, 0, 100),
     avatarSize: number(content.avatarSize, 32, 140), avatarBorder: number(content.avatarBorder, 0, 16),
     avatarBorderColor: color(content.avatarBorderColor), avatarOverlap: number(content.avatarOverlap, 0, 100),

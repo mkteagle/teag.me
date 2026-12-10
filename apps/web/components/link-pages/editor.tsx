@@ -336,6 +336,10 @@ export function LinkPageEditor({ id, slug, initial, initialVersion, isPublished,
                 {content.featuredImage && <img src={content.featuredImage} alt="Current share preview" className="max-h-36 max-w-full rounded-lg border object-contain" />}
                 <ImageField label="Share preview image" value={content.featuredImage ?? ""} size={1_200} onChange={(value) => change("featuredImage", value)} />
               </EditorPanel>
+              <EditorPanel label="Browser tab icon">
+                {content.favicon && <img src={content.favicon} alt="Current browser tab icon" className="size-10 object-contain" />}
+                <ImageField label="Favicon" value={content.favicon ?? ""} size={128} onChange={(value) => change("favicon", value)} />
+              </EditorPanel>
               <EditorPanel label="Page colors and rows">
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Color label="Background" value={content.background} onChange={(value) => change("background", value)} />
