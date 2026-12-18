@@ -1,3 +1,4 @@
+import { unexpired } from "@/lib/qr-expiration";
 import { and, count, desc, eq, gte, lte, ne, sql, type AnyColumn } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { linkPageEvents, linkPages, qrCodes, scans } from "@/lib/db/schema";
@@ -26,7 +27,7 @@ export async function getWorkspaceAnalytics(
   const db = getDb();
   const codeDay = utcDay(scans.timestamp);
   const pageDay = utcDay(linkPageEvents.timestamp);
-  const codeScope = and(eq(qrCodes.userId, userId), gte(scans.timestamp, dates.since), lte(scans.timestamp, dates.now));
+  const codeScope = and(unexpired, eq(qrCodes.userId, userId), gte(scans.timestamp, dates.since), lte(scans.timestamp, dates.now));
   const pageScope = and(eq(linkPages.userId, userId), gte(linkPageEvents.timestamp, dates.since), lte(linkPageEvents.timestamp, dates.now),
     ne(linkPageEvents.type, "publish"), pageId ? eq(linkPages.id, pageId) : undefined);
   const codeDays = filter === "link-pages" ? [] : db.select({ day: codeDay, type: scans.type, total: count() })

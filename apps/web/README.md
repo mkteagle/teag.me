@@ -21,3 +21,23 @@ The Vercel project uses `apps/web` as its root directory. Its build command, `pn
 App Store sandbox transactions can unlock Pro only for the dedicated review account identified by the optional server-only `APP_STORE_SANDBOX_USER_ID`. Set it to the teag.me user ID of the account provided to App Review. Leave it unset to disable sandbox entitlements. Sandbox events cannot replace a production App Store subscription.
 
 [Vinext migration guide](https://vinext.dev/docs/getting-started/migrating) · [TanStack Redact integration](https://tanstack.com/redact/latest/docs/vinext) · [Better Auth integration](https://better-auth.com/docs/integrations/next)
+
+## Tracked QR expiration
+
+Create or edit a tracked QR code to set a local expiration time. The app stores the UTC instant and stops serving the link at that instant. Blank means no deadline. Static QR images generated without a tracking link cannot be revoked.
+
+The scheduled Cloudflare Worker in `worker/` connects directly to PostgreSQL and R2. It processes up to 40 expired codes every 15 minutes, including archived ones. It deletes both object keys before committing the database deletion. A storage failure leaves the code inaccessible and eligible for a later retry. Scan rows cascade on deletion. Only the account's monthly usage total and a SHA-256 digest reserving the retired path remain.
+
+Run these checks from `apps/web`. The integration test starts a temporary local PostgreSQL cluster and requires PostgreSQL tools on PATH.
+
+```sh
+bash scripts/test-qr-expiration.sh
+pnpm typecheck
+```
+
+Apply migration `0006_qr_expiration` through the normal web build before activating the Worker. Confirm that `worker/wrangler.jsonc` points to the same R2 bucket used by the web app. Set the Worker's `DATABASE_URL` secret to a TLS-enabled Postgres connection for that database, then deploy the Worker separately.
+
+```sh
+pnpm exec wrangler secret put DATABASE_URL --cwd worker
+pnpm cleanup:deploy
+```

@@ -1,4 +1,6 @@
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { getMonthlyScanUsage, getScanMonthStart, lockScanUsage } from "./db/qr-cleanup";
+import { unexpired } from "./qr-expiration";
+import { and, count, eq, gte } from "drizzle-orm";
 import { getDb } from "./db";
 import { monthlyScanUsage, qrCodes, scans, subscriptions, users } from "./db/schema";
 import { type PlanId, getPlanLimits } from "./plans";
@@ -58,7 +60,7 @@ export async function checkQrCodeLimit(
     .select({ activeCount: count() })
     .from(qrCodes)
     .where(
-      and(eq(qrCodes.userId, userId), eq(qrCodes.archived, false))
+      and(unexpired, eq(qrCodes.userId, userId), eq(qrCodes.archived, false))
     );
 
   return {
@@ -84,38 +86,6 @@ export async function checkScanLimit(
     limit,
     plan: userPlan.plan,
   };
-}
-
-function getScanMonthStart(date: Date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
-}
-
-async function getMonthlyScanUsage(
-  database: Pick<ReturnType<typeof getDb>, "select">,
-  userId: string,
-  monthStart: Date
-) {
-  const storedUsage = database
-    .select({ count: monthlyScanUsage.scanCount })
-    .from(monthlyScanUsage)
-    .where(and(eq(monthlyScanUsage.userId, userId), eq(monthlyScanUsage.monthStart, monthStart)));
-  // Existing months have scan rows before their first usage counter is written.
-  const existingScans = database
-    .select({ count: count() })
-    .from(scans)
-    .innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id))
-    .where(and(eq(qrCodes.userId, userId), gte(scans.timestamp, monthStart)));
-  const [usage] = await database
-    .select({ count: sql<number>`coalesce((${storedUsage}), (${existingScans}))`.mapWith(Number) })
-    .from(users)
-    .where(eq(users.id, userId));
-
-  return usage?.count ?? 0;
-}
-
-async function lockScanUsage(database: Pick<ReturnType<typeof getDb>, "execute">, userId: string) {
-  // Scan creation and code deletion share the per-owner lock.
-  await database.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
 }
 
 type ScanTransaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
@@ -146,27 +116,13 @@ export async function createTrackedScan(
   values: Omit<typeof scans.$inferInsert, "timestamp">
 ) {
   await trackScanWithinQuota(userId, async (transaction, timestamp) => {
+    const [code] = await transaction.select({ id: qrCodes.id }).from(qrCodes)
+      .where(and(unexpired, eq(qrCodes.id, values.qrCodeId), eq(qrCodes.userId, userId)));
+    if (!code) return false;
     const [inserted] = await transaction.insert(scans).values({ ...values, timestamp })
       .onConflictDoNothing({ target: scans.id })
       .returning({ id: scans.id });
     return Boolean(inserted);
-  });
-}
-
-export async function deleteTrackedQrCode(id: string, userId: string) {
-  await getDb().transaction(async (transaction) => {
-    await lockScanUsage(transaction, userId);
-    const monthStart = getScanMonthStart(new Date());
-    const scanCount = await getMonthlyScanUsage(transaction, userId, monthStart);
-    const [deleted] = await transaction.delete(qrCodes)
-      .where(and(eq(qrCodes.id, id), eq(qrCodes.userId, userId)))
-      .returning({ id: qrCodes.id });
-
-    // Preserve the current month's quota after the scan rows cascade away.
-    if (deleted && scanCount > 0) {
-      await transaction.insert(monthlyScanUsage).values({ userId, monthStart, scanCount })
-        .onConflictDoNothing();
-    }
   });
 }
 

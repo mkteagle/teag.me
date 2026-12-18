@@ -1,3 +1,4 @@
+import { unexpired } from "@/lib/qr-expiration";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { linkPageEvents, linkPages, qrCodes, scans } from "@/lib/db/schema";
@@ -21,7 +22,7 @@ export async function getWorkspaceActivity(userId: string, since: Date | null, f
     id: scans.id, timestamp: scans.timestamp, type: scans.type,
     codeId: qrCodes.id, title: qrCodes.ogTitle, destination: qrCodes.redirectUrl,
   }).from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id))
-    .where(and(eq(qrCodes.userId, userId), since ? gte(scans.timestamp, since) : undefined))
+    .where(and(unexpired, eq(qrCodes.userId, userId), since ? gte(scans.timestamp, since) : undefined))
     .orderBy(desc(scans.timestamp)).limit(50);
 
   const linkRows = filter === "codes" ? [] : db.select({

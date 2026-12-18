@@ -8,7 +8,8 @@ import {
   inArray,
 } from "drizzle-orm";
 import { getDb } from "./index";
-import { capturedCodes, qrCodes, scans, users } from "./schema";
+import { pathDigest, unexpired } from "../qr-expiration";
+import { retiredQrPaths, capturedCodes, qrCodes, scans, users } from "./schema";
 
 type ScanPreview = {
   id: string;
@@ -37,11 +38,20 @@ function groupScans<T extends { qrCodeId: string }>(
   }, {});
 }
 
+export async function qrPathTaken(id: string) {
+  // Include expired rows awaiting storage cleanup, even though they cannot resolve.
+  const db = getDb();
+  const [existing] = await db.select({ id: qrCodes.id }).from(qrCodes).where(eq(qrCodes.id, id));
+  if (existing) return true;
+  const [retired] = await db.select().from(retiredQrPaths).where(eq(retiredQrPaths.digest, pathDigest(id)));
+  return Boolean(retired);
+}
+
 export async function findQrCodeById(id: string) {
   const [qrCode] = await getDb()
     .select()
     .from(qrCodes)
-    .where(eq(qrCodes.id, id))
+    .where(and(unexpired, eq(qrCodes.id, id)))
     .limit(1);
 
   return qrCode ?? null;
@@ -107,7 +117,7 @@ export async function updateQrCode(
       ...values,
       updatedAt: new Date(),
     })
-    .where(eq(qrCodes.id, id))
+    .where(and(unexpired, eq(qrCodes.id, id)))
     .returning();
 
   return qrCode ?? null;
@@ -141,7 +151,7 @@ export async function getOwnedQrCodeAnalytics(id: string, userId: string, since:
   const [qrCode] = await getDb()
     .select()
     .from(qrCodes)
-    .where(and(eq(qrCodes.id, id), eq(qrCodes.userId, userId)))
+    .where(and(unexpired, eq(qrCodes.id, id), eq(qrCodes.userId, userId)))
     .limit(1);
 
   if (!qrCode) return null;
@@ -168,6 +178,7 @@ export async function listUserQrCodes(options: {
   const { userId, archived, page, limit, scansSince } = options;
   const skip = (page - 1) * limit;
   const whereClause = and(
+    unexpired,
     eq(qrCodes.userId, userId),
     eq(qrCodes.archived, archived)
   );
@@ -183,13 +194,17 @@ export async function listUserQrCodes(options: {
       id: qrCodes.id,
       redirectUrl: qrCodes.redirectUrl,
       base64: qrCodes.base64,
+      expiresAt: qrCodes.expiresAt,
+      routingUrl: qrCodes.routingUrl,
+      logoUrl: qrCodes.logoUrl,
+      logoSize: qrCodes.logoSize,
       ogTitle: qrCodes.ogTitle,
       createdAt: qrCodes.createdAt,
       archived: qrCodes.archived,
     })
     .from(qrCodes)
     .where(whereClause)
-    .orderBy(desc(qrCodes.createdAt))
+    .orderBy(desc(qrCodes.createdAt), asc(qrCodes.id))
     .limit(limit)
     .offset(skip);
 
@@ -226,7 +241,7 @@ export async function listAdminQrCodes(options: {
 }) {
   const { archived, page, limit } = options;
   const skip = (page - 1) * limit;
-  const whereClause = eq(qrCodes.archived, archived);
+  const whereClause = and(unexpired, eq(qrCodes.archived, archived));
 
   const database = getDb();
   const [{ totalCount }] = await database
@@ -239,6 +254,10 @@ export async function listAdminQrCodes(options: {
       id: qrCodes.id,
       redirectUrl: qrCodes.redirectUrl,
       base64: qrCodes.base64,
+      expiresAt: qrCodes.expiresAt,
+      routingUrl: qrCodes.routingUrl,
+      logoUrl: qrCodes.logoUrl,
+      logoSize: qrCodes.logoSize,
       createdAt: qrCodes.createdAt,
       userId: qrCodes.userId,
       archived: qrCodes.archived,
@@ -248,7 +267,7 @@ export async function listAdminQrCodes(options: {
     .from(qrCodes)
     .leftJoin(users, eq(qrCodes.userId, users.id))
     .where(whereClause)
-    .orderBy(desc(qrCodes.createdAt))
+    .orderBy(desc(qrCodes.createdAt), asc(qrCodes.id))
     .limit(limit)
     .offset(skip);
 
@@ -276,6 +295,10 @@ export async function listAdminQrCodes(options: {
       id: row.id,
       redirectUrl: row.redirectUrl,
       base64: row.base64,
+      expiresAt: row.expiresAt,
+      routingUrl: row.routingUrl,
+      logoUrl: row.logoUrl,
+      logoSize: row.logoSize,
       createdAt: row.createdAt,
       userId: row.userId,
       archived: row.archived,

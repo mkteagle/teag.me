@@ -7,19 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
+import { ExpirationField, expirationISO } from "@/components/qr-codes/expiration-field";
 import { LogoUpload } from "@/components/qr-codes/LogoUpload";
 import { LogoSizeSlider } from "@/components/qr-codes/LogoSizeSlider";
 import { UpgradeWall } from "@/components/upgrade-wall";
 import { usePlan } from "@/lib/hooks/use-plan";
 import { capture } from "@/lib/posthog";
 
-type GeneratedCode = { base64: string; redirectUrl: string; routingUrl: string };
+type GeneratedCode = { expiresAt: string | null; base64: string; redirectUrl: string; routingUrl: string };
 type UpgradeReason = "limit" | "logo";
 
 export default function GeneratePage() {
   const [destination, setDestination] = useState("");
   const [customPath, setCustomPath] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  const [deadline, setDeadline] = useState("");
   const [logoSize, setLogoSize] = useState(20);
   const [code, setCode] = useState<GeneratedCode | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,7 +46,7 @@ export default function GeneratePage() {
       const response = await fetch("/api/qr-code/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ redirectUrl: url.href, customPath: customPath || undefined, logoDataUrl, logoSize }),
+        body: JSON.stringify({ expiresAt: expirationISO(deadline), redirectUrl: url.href, customPath: customPath || undefined, logoDataUrl, logoSize }),
       });
       const result = await response.json();
 
@@ -123,6 +125,7 @@ export default function GeneratePage() {
                 aria-describedby="custom-path-hint" />
               <p id="custom-path-hint" className="text-sm text-muted-foreground">Leave blank for an automatic teag.me link.</p>
             </div>
+            <ExpirationField value={deadline} onChange={setDeadline} />
             {plan?.plan === "PRO" ? (
               <>
                 <LogoUpload onLogoChange={setLogoDataUrl} logoPreview={logoDataUrl} />
@@ -144,6 +147,7 @@ export default function GeneratePage() {
             <h2 className="text-xl font-bold">Your QR code is ready</h2>
             <a className="mt-1 block break-all text-sm text-accent underline underline-offset-4" href={code.routingUrl}>{code.routingUrl}</a>
             <p className="mt-1 break-all text-sm text-muted-foreground">{code.redirectUrl}</p>
+            {code.expiresAt && <p className="mt-1 text-sm">Expires {new Date(code.expiresAt).toLocaleString()}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Button asChild variant="outline"><a href={code.base64} download="teag-qr-code.png" onClick={() => capture("qr_code_downloaded", { source: "generator", tracked: true })}>
                 <Download className="size-4" aria-hidden="true" /> Download

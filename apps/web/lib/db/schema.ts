@@ -32,6 +32,11 @@ export const users = pgTable("User", {
     .notNull(),
 });
 
+// Prevent a printed, expired code from being claimed by a new destination.
+export const retiredQrPaths = pgTable("RetiredQrPath", {
+  digest: text("digest").primaryKey(),
+});
+
 export const qrCodes = pgTable(
   "QRCode",
   {
@@ -44,6 +49,7 @@ export const qrCodes = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     logoUrl: text("logoUrl"),
     logoSize: integer("logoSize"),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }),
     archived: boolean("archived").notNull().default(false),
     ogTitle: text("ogTitle"),
     ogDescription: text("ogDescription"),
@@ -57,6 +63,7 @@ export const qrCodes = pgTable(
   },
   (table) => ({
     userIdIdx: index("QRCode_userId_idx").on(table.userId),
+    expiresAtIdx: index("QRCode_expiresAt_idx").on(table.expiresAt),
     archivedIdx: index("QRCode_archived_idx").on(table.archived),
   })
 );

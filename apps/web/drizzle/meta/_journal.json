@@ -43,6 +43,13 @@
       "when": 1795619086698,
       "tag": "0005_link_page_click_location",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797622655887,
+      "tag": "0006_qr_expiration",
+      "breakpoints": true
     }
   ]
 }
