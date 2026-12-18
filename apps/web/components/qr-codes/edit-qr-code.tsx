@@ -34,7 +34,7 @@ export function EditQRDialog({
 }: EditQRDialogProps) {
   const [redirectUrl, setRedirectUrl] = useState(qrCode?.redirectUrl || "");
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
-  const [deadline, setDeadline] = useState("");
+  const [deadline, setDeadline] = useState<string | null>(null);
   const [logoSize, setLogoSize] = useState(20);
   const [removeLogo, setRemoveLogo] = useState(false);
   const [loading, setLoading] = useState(false);

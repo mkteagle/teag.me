@@ -21,7 +21,7 @@ export default function GeneratePage() {
   const [destination, setDestination] = useState("");
   const [customPath, setCustomPath] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
-  const [deadline, setDeadline] = useState("");
+  const [deadline, setDeadline] = useState<string | null>(null);
   const [logoSize, setLogoSize] = useState(20);
   const [code, setCode] = useState<GeneratedCode | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,6 +61,7 @@ export default function GeneratePage() {
       }
 
       setCode(result.data);
+      setDeadline(null);
       capture("qr_code_created", properties);
       toast({ title: "QR code created" });
     } catch (error) {
@@ -112,6 +113,10 @@ export default function GeneratePage() {
           </div>
         </div>
 
+        <div className="rounded-xl border bg-card px-4 py-1 has-[input:checked]:pb-4">
+          <ExpirationField value={deadline} onChange={setDeadline} />
+        </div>
+
         <details className="group rounded-xl border bg-card px-4">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
             QR code options
@@ -125,7 +130,6 @@ export default function GeneratePage() {
                 aria-describedby="custom-path-hint" />
               <p id="custom-path-hint" className="text-sm text-muted-foreground">Leave blank for an automatic teag.me link.</p>
             </div>
-            <ExpirationField value={deadline} onChange={setDeadline} />
             {plan?.plan === "PRO" ? (
               <>
                 <LogoUpload onLogoChange={setLogoDataUrl} logoPreview={logoDataUrl} />

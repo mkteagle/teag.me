@@ -24,7 +24,7 @@ App Store sandbox transactions can unlock Pro only for the dedicated review acco
 
 ## Tracked QR expiration
 
-Create or edit a tracked QR code to set a local expiration time. The app stores the UTC instant and stops serving the link at that instant. Blank means no deadline. Static QR images generated without a tracking link cannot be revoked.
+Expiration is off by default. Turn on **Set expiration** when creating or editing a tracked QR code to choose a local date and time. The app stores the UTC instant and stops serving the link at that instant. Turn the switch off and save to remove a deadline. Static QR images generated without a tracking link cannot be revoked.
 
 The scheduled Cloudflare Worker in `worker/` uses Hyperdrive for PostgreSQL and a native R2 binding. It processes up to 40 expired codes every 15 minutes, including archived ones. It deletes both object keys before committing the database deletion. A storage failure leaves the code inaccessible and eligible for a later retry. Scan rows cascade on deletion. Only the account's monthly usage total and a SHA-256 digest reserving the retired path remain.
 

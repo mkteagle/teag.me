@@ -4,7 +4,16 @@ import { test } from "node:test";
 import { getDb } from "../lib/db";
 import { expireQrCodes, deleteTrackedQrCode } from "../lib/db/qr-cleanup";
 import { findQrCodeById, qrPathTaken, listUserQrCodes, updateQrCode } from "../lib/db/queries";
+import { expirationISO, localDeadline } from "../components/qr-codes/expiration-field";
 import { parseExpiration } from "../lib/qr-expiration";
+
+test("the switch distinguishes disabled, incomplete and scheduled expiration", () => {
+  assert.equal(localDeadline(null), null);
+  assert.equal(expirationISO(null), null);
+  assert.throws(() => expirationISO(""), /future/);
+  const future = new Date(2099, 3, 12, 16, 30);
+  assert.equal(expirationISO(localDeadline(future)), future.toISOString());
+});
 
 test("expiration must be a future UTC instant or explicitly cleared", () => {
   assert.equal(parseExpiration(null), null);
