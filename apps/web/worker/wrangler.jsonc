@@ -7,6 +7,6 @@
   "preview_urls": false,
   "observability": { "enabled": true },
   "triggers": { "crons": ["*/15 * * * *"] },
-  "secrets": { "required": ["DATABASE_URL"] },
+  "hyperdrive": [{ "binding": "DB", "id": "6afca6cff5714b039bece7ea67fefee5" }],
   "r2_buckets": [{ "binding": "QR_ASSETS", "bucket_name": "teagme" }]
 }
