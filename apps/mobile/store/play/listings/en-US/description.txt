@@ -19,7 +19,10 @@ PRIVATE BY DEFAULT
 - Anonymous scanning requires no account.
 - Only URL history is synced when you explicitly sign in.
 - Wi-Fi passwords and plain-text codes are never saved or uploaded.
-- Privacy-safe product analytics never include scanned content, URLs, photos, credentials, or precise location. No ads or cross-app tracking.
+- Privacy-safe product analytics never include scanned content, URLs, photos, credentials, or precise location.
+
+ADS IN HISTORY
+Signed-in Free users may see ads in History. Sign in with Pro to remove them.
 
 The whole point of a QR code is that you can't read it with your own eyes. QR Code by teag.me gives you back that step—and makes it just as easy to create a code of your own.
 

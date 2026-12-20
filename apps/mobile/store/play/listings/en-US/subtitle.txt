@@ -1,1 +1,1 @@
-Scan QR codes and see the real link before you tap. On-device, no tracking.
+Scan QR codes and see the real link before you tap. Scans run on your device.

@@ -68,7 +68,7 @@ Direct, clear, practical, and slightly sharp.
 - Avoid buzzword stacks
 
 ### Good examples
-- Free QR tracking without the paywall.
+- Create QR codes and track scans for free.
 - Create it once. Track it everywhere.
 - Upgrade when you need scale, not before.
 
@@ -142,7 +142,7 @@ Tight spacing, crisp weight, no novelty lettering.
 ## Messaging Blocks
 
 ### Hero headline options
-- Free QR tracking without the paywall
+- Create QR codes and track scans for free
 - Create QR codes. Track real scans.
 - Tag it. Share it. Track it.
 

@@ -22,15 +22,15 @@ const jetbrainsMono = JetBrains_Mono({
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://teag.me";
 
 export const metadata: Metadata = {
-  title: "teag.me | Free QR Tracking Without the Paywall",
+  title: "teag.me | QR Code Generator and Scan Tracking",
   description:
-    "Create QR codes, shorten links, and track scans with a generous free tier. Upgrade only when you need more volume, branding, and deeper analytics.",
+    "Create QR codes, shorten links, and track scans for free. Free accounts may see ads. Sign in with Pro to remove ads and unlock deeper analytics.",
   other: { "google-adsense-account": "ca-pub-6302416270975264" },
   metadataBase: new URL(baseUrl),
   openGraph: {
-    title: "teag.me | Free QR Tracking Without the Paywall",
+    title: "teag.me | QR Code Generator and Scan Tracking",
     description:
-      "Create QR codes, shorten links, and see scan analytics without getting forced into a paid plan just to unlock the basics.",
+      "Create QR codes, shorten links, and track scans for free. Free accounts may see ads. Sign in with Pro to remove ads and unlock deeper analytics.",
     url: baseUrl,
     siteName: "Teag.me",
     images: [
@@ -46,9 +46,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "teag.me | Free QR Tracking Without the Paywall",
+    title: "teag.me | QR Code Generator and Scan Tracking",
     description:
-      "Generate QR codes, shorten links, and track scans with a generous free tier.",
+      "Create QR codes, shorten links, and track scans for free. Free accounts may see ads. Sign in with Pro to remove ads and unlock deeper analytics.",
     images: ["/og-image.png"], // Replace with your actual image path
   },
   icons: {

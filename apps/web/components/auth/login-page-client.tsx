@@ -78,8 +78,7 @@ export function LoginPageClient({
             Free QR Tracking
           </p>
           <p className="mx-auto max-w-sm text-sm leading-6 text-muted-foreground">
-            Create dynamic QR codes, track scans, and manage your links without
-            the usual paywall games.
+            Create dynamic QR codes, track scans, and manage your links in one place.
           </p>
         </div>
 

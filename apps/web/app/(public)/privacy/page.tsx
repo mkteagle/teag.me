@@ -206,6 +206,12 @@ export default function PrivacyPage() {
             </h2>
             <div className="font-serif text-muted-foreground space-y-3 leading-relaxed">
               <p>
+                Visitors and signed-in Free users may see ads on the homepage and in the documentation.
+                Free users may also see promotions on the dashboard and QR code generator.
+                We display our own promotions without contacting an ad network.
+                Signing in with Pro removes both ads and promotions.
+              </p>
+              <p>
                 We use cookies, web beacons, and similar tracking technologies to collect information about your
                 browsing activities. Cookies are small data files stored on your device.
               </p>
