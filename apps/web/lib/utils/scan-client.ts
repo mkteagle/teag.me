@@ -9,6 +9,17 @@ export function scanClient(scan: {
   device?: string | null;
   browser?: string | null;
 }) {
+  // Link previews and command-line clients have no physical device or browser to report.
+  if (/^facebookexternalhit\b/i.test(scan.userAgent)) {
+    return { device: "Bot", browser: "Facebook link preview", source: "Facebook" };
+  }
+  if (/^LinkedInBot\b/i.test(scan.userAgent)) {
+    return { device: "Bot", browser: "LinkedIn link preview", source: "LinkedIn" };
+  }
+  if (/^curl\//i.test(scan.userAgent)) {
+    return { device: "Command line", browser: "curl" };
+  }
+
   const device = known(scan.device);
   const browser = known(scan.browser);
   if (device && browser) return { device, browser };
