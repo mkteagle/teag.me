@@ -25,6 +25,7 @@ export const metadata: Metadata = {
   title: "teag.me | Free QR Tracking Without the Paywall",
   description:
     "Create QR codes, shorten links, and track scans with a generous free tier. Upgrade only when you need more volume, branding, and deeper analytics.",
+  other: { "google-adsense-account": "ca-pub-6302416270975264" },
   metadataBase: new URL(baseUrl),
   openGraph: {
     title: "teag.me | Free QR Tracking Without the Paywall",
