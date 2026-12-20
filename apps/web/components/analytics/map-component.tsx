@@ -1,124 +1,78 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Location } from "@/types/analytics";
+import type { Location } from "@/types/analytics";
 
-interface MapProps {
-  locations: Location[];
-}
-
-function MapComponent({ locations }: MapProps) {
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.LayerGroup | null>(null);
+export default function MapComponent({ locations }: { locations: Location[] }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const mapped = locations.filter(p => p.lat != null && p.lng != null).length;
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    // Fix the marker icon issue in Next.js
-    delete (L.Icon.Default.prototype as any)._getIconUrl;
-    L.Icon.Default.mergeOptions({
-      iconRetinaUrl:
-        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
-      iconUrl:
-        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-      shadowUrl:
-        "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
+    if (!container.current) return;
+    const request = new AbortController();
+    setFailed(false);
+    const map = L.map(container.current, {
+      minZoom: 1, maxZoom: 8, zoomSnap: 0.25, scrollWheelZoom: false,
+      maxBounds: [[-86, -180], [86, 180]],
     });
+    map.fitBounds([[-56, -180], [75, 180]]);
+    map.attributionControl.addAttribution(
+      '<a href="https://www.naturalearthdata.com/">Natural Earth</a> · City data adapted from <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)'
+    );
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(container.current);
+    const land = map.createPane("countries");
+    land.style.zIndex = "350";
+    fetch("/countries-50m.json", { signal: request.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Map unavailable");
+        return response.json();
+      })
+      .then(data => {
+        if (request.signal.aborted) return;
+        L.geoJSON(data, {
+          pane: "countries",
+          style: { color: "#fffdf6", weight: 1, fillColor: "#bed0be", fillOpacity: 1 },
+          onEachFeature: (feature, layer) => {
+            if (feature.properties.name) layer.bindTooltip(feature.properties.name);
+            else (layer as L.Path).setStyle({ color: "#90ab99", weight: 0.7, fill: false });
+          },
+        }).addTo(map);
+      })
+      .catch(() => { if (!request.signal.aborted) setFailed(true); });
 
-    if (!mapRef.current) {
-      // Initialize the map
-      mapRef.current = L.map("map", {
-        minZoom: 1.5,
-        worldCopyJump: true,
-      }).setView([20, 0], 2);
-
-      // Add the dark theme map tiles
-      L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-        {
-          attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-          subdomains: "abcd",
-          maxZoom: 19,
-        }
-      ).addTo(mapRef.current);
-
-      // Initialize the markers layer group
-      markersRef.current = L.layerGroup().addTo(mapRef.current);
+    const bounds = L.latLngBounds([]);
+    for (const place of locations) {
+      if (place.lat == null || place.lng == null) continue;
+      const point = L.latLng(place.lat, place.lng);
+      bounds.extend(point);
+      const label = document.createElement("span");
+      label.textContent = [place.city, place.region, place.country].filter(Boolean).join(", ")
+        + " · " + place.count + (place.count === 1 ? " scan" : " scans");
+      L.circleMarker(point, {
+        radius: Math.min(20, 6 + Math.log2(place.count) * 2),
+        color: "#fff", weight: 2, fillColor: "#1858bf", fillOpacity: 0.85,
+      }).addTo(map).bindPopup(label);
     }
-
-    // Clear existing markers
-    if (markersRef.current) {
-      markersRef.current.clearLayers();
-    }
-
-    // Add markers for each location
-    locations.forEach((location) => {
-      const size = Math.min(20, Math.max(8, Math.log2(location.count + 1) * 5));
-
-      // Create custom circle marker
-      const marker = L.circleMarker([location.lat, location.lng], {
-        radius: size,
-        fillColor: "hsl(217.2, 91.2%, 59.8%)",
-        color: "hsl(217.2, 91.2%, 59.8%)",
-        weight: 2,
-        opacity: 1,
-        fillOpacity: 0.6,
-      });
-
-      // Create popup content with dark theme
-      const popupContent = `
-        <div class="p-2 bg-zinc-900 text-white rounded-lg">
-          <div class="font-medium">
-            ${
-              [location.city, location.region, location.country]
-                .filter(Boolean)
-                .join(", ") || "Unknown Location"
-            }
-          </div>
-          <div class="text-sm text-zinc-400">
-            ${location.count} scan${location.count !== 1 ? "s" : ""}
-          </div>
-        </div>
-      `;
-
-      marker.bindPopup(popupContent, {
-        className: "dark-theme-popup",
-      });
-
-      marker.on("mouseover", function () {
-        //@ts-ignore
-        this.setStyle({
-          fillOpacity: 0.8,
-          weight: 3,
-        });
-      });
-
-      marker.on("mouseout", function () {
-        //@ts-ignore
-        this.setStyle({
-          fillOpacity: 0.6,
-          weight: 2,
-        });
-      });
-
-      markersRef.current?.addLayer(marker);
-    });
-
+    if (bounds.isValid()) map.fitBounds(bounds, { maxZoom: 5, padding: [40, 40] });
     return () => {
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
+      request.abort();
+      observer.disconnect();
+      map.remove();
     };
   }, [locations]);
 
   return (
-    <div className="h-[500px] w-full rounded-lg overflow-hidden">
-      <div id="map" className="h-full w-full" />
-    </div>
+    <>
+      <div ref={container} role="region" aria-label="Approximate scan locations"
+        className="isolate h-[500px] w-full rounded-lg" style={{ background: "#e4eff5" }} />
+      <p className="mt-2 text-sm text-muted-foreground" role="status">
+        {failed ? "Map boundaries couldn’t load. Refresh to retry." :
+          !locations.length ? "No scan locations recorded yet." :
+          `Showing ${mapped} of ${locations.length} approximate locations. Only cities with a unique match are plotted.`}
+      </p>
+    </>
   );
 }
-
-export default MapComponent;

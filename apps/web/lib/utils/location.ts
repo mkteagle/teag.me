@@ -1,79 +1,60 @@
-import { Scan, Location } from "@/types/analytics";
-import axios from "axios";
+import type { Location } from "@/types/analytics";
+import cities from "../geo/cities.json";
 
-interface GeocodingResponse {
-  lat: string;
-  lon: string;
-}
+type Place = { country?: string | null; city?: string | null; region?: string | null };
 
-// Cache geocoding results to avoid repeated API calls
-const geocodingCache: Record<string, { lat: number; lng: number }> = {};
-
-async function geocodeLocation(
-  city?: string,
-  country?: string
-): Promise<{ lat: number; lng: number } | null> {
-  if (!city || !country) return null;
-
-  const cacheKey = `${city},${country}`;
-  if (geocodingCache[cacheKey]) {
-    return geocodingCache[cacheKey];
-  }
-
+export function decodeCity(city?: string | null) {
+  if (!city) return undefined;
   try {
-    // NOTE: runs in the browser. Do not set a User-Agent header — browsers
-    // forbid it ("Refused to set unsafe header"), which floods the console.
-    const response = await axios.get<GeocodingResponse[]>(
-      `https://nominatim.openstreetmap.org/search`,
-      {
-        params: {
-          city,
-          country,
-          format: "json",
-          limit: 1,
-        },
-      }
-    );
-
-    if (response.data?.[0]) {
-      const result = {
-        lat: parseFloat(response.data[0].lat),
-        lng: parseFloat(response.data[0].lon),
-      };
-      geocodingCache[cacheKey] = result;
-      return result;
-    }
-    return null;
-  } catch (error) {
-    console.error("Geocoding error:", error);
-    return null;
+    return decodeURIComponent(city).trim();
+  } catch {
+    return city.trim();
   }
 }
 
-export async function processLocationData(scans: Scan[]): Promise<Location[]> {
-  const locationMap = new Map<string, Location>();
-
+export function processLocationData(scans: Place[]): Location[] {
+  const places = new Map<string, Location>();
+  const byCountry = new Map<string, Map<string, Location[]>>();
   for (const scan of scans) {
-    if (scan.country || scan.city) {
-      const locationKey = `${scan.country}-${scan.region}-${scan.city}`;
+    const country = scan.country?.toUpperCase();
+    const city = scan.city || undefined;
+    const region = scan.region || undefined;
+    if (!country && !city) continue;
+    const key = JSON.stringify([country, region, city]);
+    const existing = places.get(key);
+    if (existing) {
+      existing.count++;
+      continue;
+    }
+    const place: Location = { country, region, city, count: 1 };
+    places.set(key, place);
+    if (!country || !city || !Object.hasOwn(cities, country)) continue;
+    const names = byCountry.get(country) ?? new Map<string, Location[]>();
+    byCountry.set(country, names);
+    const name = city.toLowerCase();
+    names.set(name, [...(names.get(name) ?? []), place]);
+  }
 
-      if (!locationMap.has(locationKey)) {
-        const coordinates = await geocodeLocation(scan.city, scan.country);
-
-        locationMap.set(locationKey, {
-          country: scan.country,
-          region: scan.region,
-          city: scan.city,
-          lat: coordinates?.lat ?? 0,
-          lng: coordinates?.lng ?? 0,
-          count: 1,
-        });
-      } else {
-        const location = locationMap.get(locationKey)!;
-        location.count += 1;
+  // GeoNames US admin codes are postal abbreviations. Other countries
+  // may use different coding systems, so leave ambiguous matches unplotted.
+  for (const [country, names] of byCountry) {
+    const matched = new Set<Location>();
+    for (const row of cities[country as keyof typeof cities].split("\n")) {
+      const [city, alias, region, lat, lng] = row.split("|");
+      for (const name of new Set([city.toLowerCase(), alias.toLowerCase()])) {
+        for (const place of names.get(name) ?? []) {
+          if (country === "US" && place.region && place.region !== region) continue;
+          if (matched.has(place)) {
+            delete place.lat;
+            delete place.lng;
+          } else {
+            place.lat = Number(lat);
+            place.lng = Number(lng);
+            matched.add(place);
+          }
+        }
       }
     }
   }
-
-  return Array.from(locationMap.values());
+  return [...places.values()];
 }

@@ -95,7 +95,7 @@ async function handleGET(
     const referrer = request.headers.get("referer");
     const country = request.headers.get("x-vercel-ip-country");
     const city = request.headers.get("x-vercel-ip-city");
-    const region = request.headers.get("x-vercel-ip-region");
+    const region = request.headers.get("x-vercel-ip-country-region");
 
     // Parse user agent
     const parser = new UAParser(userAgent);

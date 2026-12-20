@@ -75,7 +75,7 @@ export async function recordScan(
       userAgent,
       country: headers.get("x-vercel-ip-country"),
       city: headers.get("x-vercel-ip-city"),
-      region: headers.get("x-vercel-ip-region"),
+      region: headers.get("x-vercel-ip-country-region"),
       type: isScan ? "scan" : "click",
       referrer,
       source,

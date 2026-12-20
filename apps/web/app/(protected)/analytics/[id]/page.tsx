@@ -4,7 +4,6 @@ import { useParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { InteractionHistory } from "@/components/analytics/interaction-history";
-import { processLocationData } from "@/lib/utils/location";
 import { LocationMap } from "@/components/analytics/location-map";
 import { LineChart } from "@/components/analytics/line-chart";
 import { Button } from "@/components/ui/button";
@@ -32,9 +31,6 @@ export default function AnalyticsPage() {
         const data = await response.json();
         setAnalytics(data);
 
-        // Process locations
-        const processedLocations = await processLocationData(data.scans);
-        setLocations(processedLocations);
       } catch (error) {
         console.error("Error fetching analytics:", error);
         setError(

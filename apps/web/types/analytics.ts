@@ -2,8 +2,8 @@ export interface Location {
   country?: string;
   city?: string;
   region?: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
   count: number;
   sources?: { [key: string]: number }; // Count by source
 }
