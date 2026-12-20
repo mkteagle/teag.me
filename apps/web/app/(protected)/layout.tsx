@@ -13,7 +13,7 @@ export default async function ProtectedLayout({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <WorkspaceHeader showAdmin={showAdmin} />
+      <WorkspaceHeader image={user.image} showAdmin={showAdmin} />
       <main className="w-full min-w-0 flex-1">{children}</main>
       <Footer />
     </div>

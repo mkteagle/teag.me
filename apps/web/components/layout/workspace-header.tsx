@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, UserRound } from "lucide-react";
+import { AccountAvatar } from "@/components/avatar-choices";
+import { ChevronDown } from "lucide-react";
 import { TeagWordmark } from "@/components/brand/teag-mark";
 import { DisclosureMenu, disclosureItemClass } from "@/components/ui/disclosure-menu";
 import { logout } from "@/lib/auth-client";
 import { capture } from "@/lib/posthog";
 import { cn } from "@/lib/utils";
 
-export function WorkspaceHeader({ showAdmin }: { showAdmin: boolean }) {
+export function WorkspaceHeader({ showAdmin, image }: { showAdmin: boolean; image?: string | null }) {
   const pathname = usePathname();
   const codes = pathname === "/dashboard" || pathname === "/generate" || pathname.startsWith("/analytics/");
   const linkPages = pathname === "/link-pages" || pathname.startsWith("/link-pages/");
@@ -30,7 +31,7 @@ export function WorkspaceHeader({ showAdmin }: { showAdmin: boolean }) {
           <DisclosureMenu
             label="Account menu"
             triggerClassName="gap-2 px-1.5 hover:bg-muted"
-            trigger={<><span className="grid size-9 place-items-center rounded-full bg-muted"><UserRound aria-hidden="true" className="size-5" /></span><ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" /></>}
+            trigger={<><AccountAvatar image={image} /><ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" /></>}
           >
             <Link href="/settings" className={disclosureItemClass}>Settings</Link>
             <Link href="/upgrade" className={disclosureItemClass}>Manage plan</Link>

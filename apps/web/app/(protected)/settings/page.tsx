@@ -1,3 +1,4 @@
+import { AvatarSettings } from "@/components/avatar-choices";
 import { eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth-session";
 import { getDb } from "@/lib/db";
@@ -32,11 +33,12 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Manage how you sign in to teag.me.
+          Manage your account photo and sign-in options.
         </p>
       </div>
 
       <div className="max-w-2xl">
+        <AvatarSettings image={user.image} />
         <PasskeyManager passkeys={rows as PasskeyRow[]} />
       </div>
     </div>

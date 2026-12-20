@@ -1,5 +1,7 @@
 "use client";
 
+import { imageData } from "@/lib/image-data";
+import { AvatarChoices } from "@/components/avatar-choices";
 import Link from "next/link";
 import {
   ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, Check, Link2, Minus, Music2, Play, Share2, Type,
@@ -9,7 +11,7 @@ import { deletePage, getLinkPreview, savePage } from "@/app/(protected)/link-pag
 import { Button } from "@/components/ui/button";
 import { parseHttpDestination } from "@/lib/http-destination";
 import {
-  blockTypes, maxBlocks, maxImageLength, newBlock, rabbitsSongSlug, rowStyles,
+  blockTypes, maxBlocks, newBlock, rabbitsSongSlug, rowStyles,
   type BlockType, type LinkBlock, type LinkPageContent, type RowStyle,
 } from "@/lib/link-pages/model";
 import { capture } from "@/lib/posthog";
@@ -66,29 +68,6 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return <label className="flex min-h-8 items-center gap-2 text-sm">
     <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-4 accent-accent" />{label}
   </label>;
-}
-
-async function imageData(file: File, size: number) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15_000_000) {
-    throw new Error("Choose a JPEG, PNG, or WebP image under 15 MB.");
-  }
-  const bitmap = await createImageBitmap(file);
-  try {
-    const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Couldn't read this image.");
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.82, 0.65, 0.48, 0.32]) {
-      const data = canvas.toDataURL("image/webp", quality);
-      if (data.length <= maxImageLength) return data;
-    }
-    throw new Error("This image is too large. Choose a smaller one.");
-  } finally {
-    bitmap.close();
-  }
 }
 
 function ImageField({ label, value, onChange, size }: { label: string; value: string; onChange: (data: string) => void; size: number }) {
@@ -322,6 +301,11 @@ export function LinkPageEditor({ id, slug, initial, initialVersion, isPublished,
                 <div className="grid gap-4 sm:grid-cols-2">
                   <ImageField label="Cover photo" value={content.cover} size={1_100} onChange={(value) => change("cover", value)} />
                   <ImageField label="Avatar" value={content.avatar} size={384} onChange={(value) => change("avatar", value)} />
+                  <AvatarChoices onSelect={async (path) => {
+                    const response = await fetch(path);
+                    if (!response.ok) throw new Error();
+                    change("avatar", await imageData(new File([await response.blob()], "avatar.webp", { type: "image/webp" }), 384));
+                  }} />
                   <Size label="Cover height" value={content.coverHeight} min={80} max={520} onChange={(value) => change("coverHeight", value)} />
                   <Size label="Cover position" value={content.coverPosition} min={0} max={100} unit="%" onChange={(value) => change("coverPosition", value)} />
                   <Size label="Avatar size" value={content.avatarSize} min={32} max={140} onChange={(value) => change("avatarSize", value)} />
