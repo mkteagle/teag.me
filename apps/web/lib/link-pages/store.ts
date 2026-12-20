@@ -78,7 +78,7 @@ export async function removeLinkPage(userId: string, id: string) {
   await getDb().delete(linkPages).where(and(eq(linkPages.id, id), eq(linkPages.userId, userId)));
 }
 
-type LinkPageClickDetails = Pick<typeof linkPageEvents.$inferInsert, "blockTitle" | "country" | "region" | "city">;
+type LinkPageClickDetails = Pick<typeof linkPageEvents.$inferInsert, "blockTitle" | "userAgent" | "device" | "browser" | "country" | "region" | "city">;
 
 export async function recordLinkPageEvent(
   page: { id: string; userId: string },

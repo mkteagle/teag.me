@@ -20,6 +20,9 @@ export function scanClient(scan: {
     return { device: "Command line", browser: "curl" };
   }
 
+  const preview = /\b(Twitterbot|Slackbot|Discordbot|TelegramBot|Googlebot|bingbot|meta-externalagent|Applebot)\b/i.exec(scan.userAgent);
+  if (preview) return { device: "Bot", browser: preview[1] };
+
   const device = known(scan.device);
   const browser = known(scan.browser);
   if (device && browser) return { device, browser };
@@ -30,5 +33,19 @@ export function scanClient(scan: {
   return {
     device: device ?? parsed.device.type ?? (desktop ? "desktop" : parsed.device.vendor),
     browser: browser ?? parsed.browser.name,
+  };
+}
+
+// Chromium clients can send structured hints even when their user agent is reduced.
+export function requestClient(userAgent: string, headers: Headers) {
+  const client = scanClient({ userAgent });
+  const brands = headers.get("sec-ch-ua") ?? "";
+  const brand = /"(Google Chrome|Microsoft Edge|Opera|Brave)"/.exec(brands)?.[1];
+  const platform = headers.get("sec-ch-ua-platform");
+  const desktop = /^"(Windows|macOS|Linux|Chrome OS)"$/.test(platform ?? "");
+  const mobile = headers.get("sec-ch-ua-mobile") === "?1";
+  return {
+    device: client.device ?? (mobile ? "mobile" : desktop ? "desktop" : null),
+    browser: client.browser ?? brand ?? (brands.includes('"Chromium"') ? "Chromium" : null),
   };
 }

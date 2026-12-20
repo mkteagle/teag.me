@@ -1,4 +1,4 @@
-import { UAParser } from "ua-parser-js";
+import { requestClient } from "@/lib/utils/scan-client";
 import { generateId } from "@/lib/ids";
 import { createTrackedScan } from "@/lib/plan-enforcement";
 
@@ -64,7 +64,6 @@ export async function recordScan(
   try {
     const userAgent = headers.get("user-agent") ?? "unknown";
     const referrer = headers.get("referer");
-    const result = new UAParser(userAgent).getResult();
     const { source, medium } = determineSource(referrer, userAgent);
     const isScan = Boolean(cameraInvocationId) || /qr|scanner/i.test(userAgent);
 
@@ -80,8 +79,7 @@ export async function recordScan(
       referrer,
       source,
       medium,
-      device: result.device.type || result.device.vendor || "unknown",
-      browser: result.browser.name || "unknown",
+      ...requestClient(userAgent, headers),
     });
   } catch (err) {
     console.error("Failed to record scan:", err);

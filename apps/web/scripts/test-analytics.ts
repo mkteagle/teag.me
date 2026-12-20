@@ -1,3 +1,5 @@
+import { clickDetails } from "../lib/link-pages/click-details";
+import { getWorkspaceActivity } from "../lib/link-pages/activity";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
@@ -5,6 +7,15 @@ import { getDb } from "../lib/db";
 import { createTrackedScan } from "../lib/plan-enforcement";
 import { recordLinkPageEvent } from "../lib/link-pages/store";
 import { reportPerformance } from "../lib/server-analytics";
+
+const agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 private-agent";
+const headers = { "user-agent": agent, "x-vercel-ip-city": "New%20York" };
+
+test("privacy signals suppress link click metadata", () => {
+  for (const signal of ["dnt", "sec-gpc"]) {
+    assert.deepEqual(clickDetails(new Headers({ ...headers, [signal]: "1" })), {});
+  }
+});
 
 test("only committed activity is mirrored and delivery failure preserves measurements", {
   skip: !process.env.ANALYTICS_TEST_PORT,
@@ -35,7 +46,19 @@ test("only committed activity is mirrored and delivery failure preserves measure
     await createTrackedScan("private-owner", scan);
     await createTrackedScan("private-owner", { ...scan, id: "b", type: "click" });
     const page = { id: "private-page", userId: "private-owner" };
-    for (const type of ["view", "click", "scan"] as const) await recordLinkPageEvent(page, type, { blockTitle: "private-title" });
+    await recordLinkPageEvent(page, "view");
+    await recordLinkPageEvent(page, "click", { blockTitle: "private-title", ...clickDetails(new Headers(headers)) });
+    await recordLinkPageEvent(page, "scan");
+    const [click] = await sql`SELECT "userAgent", device, browser FROM "LinkPageEvent" WHERE type = 'click'`;
+    assert.equal(click.userAgent, agent);
+    assert.equal(click.device, "desktop");
+    assert.equal(click.browser, "Chrome");
+    const history = await getWorkspaceActivity(page.userId, null, "link-pages", page.id);
+    const opened = history.find(item => item.action === "Link opened");
+    assert.equal(opened?.device, "desktop");
+    assert.equal(opened?.browser, "Chrome");
+    assert.equal(opened?.location, "New York");
+    assert.ok(!JSON.stringify(history).includes(agent));
     await sql`UPDATE "MonthlyScanUsage" SET "scanCount" = 9999999`;
     await recordLinkPageEvent(page, "scan");
     await createTrackedScan("private-owner", { ...scan, id: "c" });

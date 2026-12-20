@@ -1,3 +1,4 @@
+import { clickDetails } from "@/lib/link-pages/click-details";
 import { after } from "next/server";
 import { blockDestination, blockIsVisible, isLinkPageImage, isPageSlug, linkPageShareImage, rabbitsSongSlug } from "@/lib/link-pages/model";
 import { linkPageContentPolicy, renderLinkPage } from "@/lib/link-pages/render";
@@ -6,24 +7,6 @@ import { publicLinkPage, recordLinkPageEvent } from "@/lib/link-pages/store";
 
 function missing() {
   return new Response("Link page not found.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-}
-
-function clickLocation(headers: Headers) {
-  if (headers.get("dnt") === "1" || headers.get("sec-gpc") === "1") return {};
-
-  let city: string | null = null;
-  try {
-    const decoded = decodeURIComponent(headers.get("x-vercel-ip-city") ?? "").trim();
-    if (decoded && !/[\x00-\x1f\x7f]/.test(decoded)) city = decoded;
-  } catch {
-    // An invalid location header should never prevent the click from being recorded.
-  }
-
-  return {
-    city,
-    region: headers.get("x-vercel-ip-country-region"),
-    country: headers.get("x-vercel-ip-country"),
-  };
 }
 
 export async function GET(request: Request, context: { params: Promise<{ slug: string; path?: string[] }> }) {
@@ -66,7 +49,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     const destination = block && blockIsVisible(page.content, block) && blockDestination(block);
     if (!block || !destination) return missing();
     if (track) {
-      const details = { blockTitle: block.title || destination.hostname, ...clickLocation(request.headers) };
+      const details = { blockTitle: block.title || destination.hostname, ...clickDetails(request.headers) };
       after(() => recordLinkPageEvent(page, "click", details));
     }
     return new Response(null, {

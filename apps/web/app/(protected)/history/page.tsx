@@ -90,6 +90,13 @@ export default async function HistoryPage({ searchParams }: {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{item.action}</p>
                     <p className="truncate text-sm text-muted-foreground">{item.title}{item.detail ? ` · ${item.detail}` : ""}</p>
+                    {(item.device || item.browser) && (
+                      <p className="text-xs text-muted-foreground">
+                        {item.device && <span className="capitalize">{item.device}</span>}
+                        {item.device && item.browser && " · "}
+                        {item.browser}
+                      </p>
+                    )}
                     {item.location && <p className="text-xs text-muted-foreground">Approximate location · {item.location}</p>}
                     <time dateTime={item.timestamp.toISOString()} className="text-xs text-muted-foreground sm:hidden">{timeFormat.format(item.timestamp)} UTC</time>
                   </div>

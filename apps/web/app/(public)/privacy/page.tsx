@@ -1,5 +1,5 @@
 export default function PrivacyPage() {
-  const lastUpdated = new Date("2024-12-05");
+  const lastUpdated = new Date("2026-12-20");
 
   return (
     <div className="min-h-screen p-8 lg:p-12">
@@ -80,8 +80,10 @@ export default function PrivacyPage() {
                     <li>Referrer information</li>
                   </ul>
                   <p className="mt-3">
-                    When someone opens a link on a Link Page, we record the time, which link was opened,
-                    and the approximate city, region, and country when available.
+                    When someone opens a link on a Link Page, we record which link they opened and when.
+                    When available, we also record the user-agent string, device type, browser,
+                    and approximate city, region, and country. We skip these additional details
+                    when the browser sends a Do Not Track or Global Privacy Control signal.
                   </p>
                 </div>
 

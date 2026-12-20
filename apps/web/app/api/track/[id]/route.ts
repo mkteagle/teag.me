@@ -2,7 +2,7 @@ import { measureApi } from "@/lib/api-performance";
 // app/api/track/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { generateId } from "@/lib/ids";
-import { UAParser } from "ua-parser-js";
+import { requestClient } from "@/lib/utils/scan-client";
 import { findQrCodeById } from "@/lib/db/queries";
 import { createTrackedScan } from "@/lib/plan-enforcement";
 
@@ -97,10 +97,6 @@ async function handleGET(
     const city = request.headers.get("x-vercel-ip-city");
     const region = request.headers.get("x-vercel-ip-country-region");
 
-    // Parse user agent
-    const parser = new UAParser(userAgent);
-    const result = parser.getResult();
-
     // Determine if this is a scan or click
     const isScan =
       userAgent.toLowerCase().includes("qr") ||
@@ -121,8 +117,7 @@ async function handleGET(
       referrer: referrer || null,
       source,
       medium,
-      device: result.device.type || result.device.vendor || "unknown",
-      browser: result.browser.name || "unknown",
+      ...requestClient(userAgent, request.headers),
     });
 
     return NextResponse.json({
