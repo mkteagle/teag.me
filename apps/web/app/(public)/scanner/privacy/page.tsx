@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ScannerPrivacyPage() {
   return (
-    <LegalShell eyebrow="teag.me/scanner/privacy" title="Privacy Policy" lastUpdated="September 4, 2026">
+    <LegalShell eyebrow="teag.me/scanner/privacy" title="Privacy Policy" lastUpdated="December 20, 2026">
       <p>
         This Privacy Policy explains how QR Code by teag.me handles your information. The app is designed to scan and create static QR codes without an account. If you choose to sign in, URL-only history and tracked codes can sync to your teag.me account.
       </p>
@@ -39,13 +39,25 @@ export default function ScannerPrivacyPage() {
 
       <LegalSection title="What we process">
         <p>
-          Without an account, URL history stays on your device. With an account, we process your account details and synced URL history: the URL, domain, capture time, and whether it came from the camera or a selected photo. We do not upload camera images, Wi-Fi passwords, plain-text codes, contacts, precise location, or tracking identifiers.
+          Without an account, URL history stays on your device. With an account, we process your account details and synced URL history: the URL, domain, capture time, and whether it came from the camera or a selected photo. We do not upload camera images, Wi-Fi passwords, plain-text codes, contacts, or precise location as part of history sync.
         </p>
       </LegalSection>
 
       <LegalSection title="Privacy-safe product analytics">
         <p>
-          We use PostHog to understand basic product activity, such as whether a scan came from the camera or a photo, whether it decoded a URL, Wi-Fi code, or text, and whether features like history sync or subscriptions succeed. We never send the scanned value, URL, domain, photo, Wi-Fi credentials, copied text, or precise location to PostHog. Signed-in activity may be associated with your internal account ID. We do not use advertising identifiers, cross-app tracking, or device fingerprinting, and we do not sell or rent personal data.
+          We use PostHog to understand basic product activity, such as whether a scan came from the camera or a photo, whether it decoded a URL, Wi-Fi code, or text, and whether features like history sync or subscriptions succeed. We never send the scanned value, URL, domain, photo, Wi-Fi credentials, copied text, or precise location to PostHog. Signed-in activity may be associated with your internal account ID. We do not sell or rent personal data.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Ads in History">
+        <p>
+          Signed-in Free accounts may see promotions for our own products. These promotions run inside the app without contacting an ad network. Pro accounts see no ads.
+        </p>
+        <p>
+          When Google AdMob is enabled on iOS, we request non-personalized ads. Google may process your IP address, approximate location, device identifiers, diagnostics, and ad interactions to deliver and measure ads and prevent fraud. We do not send your scan contents or saved links to AdMob.
+        </p>
+        <p>
+          Where available, choose Ad privacy options in History to review your choices. Learn <a className="underline" href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps</a>.
         </p>
       </LegalSection>
 
