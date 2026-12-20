@@ -12,7 +12,7 @@ type Photo = { image?: string | null };
 export function AccountAvatar({ image }: Photo) {
   const [failed, setFailed] = useState<string>();
   const usable = image && image !== failed && (/^https:\/\//i.test(image) ||
-    /^data:image\/(webp|png|jpeg);base64,/.test(image) || portraits.some(({ path }) => path === image));
+    /^data:image\/(webp|png|jpeg);base64,/.test(image) || /^\/avatars\/[a-z0-9-]+\.webp$/.test(image));
   return usable ? (
     <img src={image} alt="" referrerPolicy="no-referrer" onError={() => setFailed(image)}
       className="size-9 rounded-full object-cover" />
@@ -29,7 +29,7 @@ export function AvatarChoices({ onSelect, selected, disabled }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   return <div className="col-span-full">
-    <div className="grid max-w-md grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-3">
+    <div className="grid max-w-md grid-cols-4 sm:grid-cols-6 gap-3">
       {portraits.map(({ path, label }) => (
         <button key={path} type="button" title={label} aria-label={label}
           aria-pressed={selected === undefined ? undefined : selected === path}
