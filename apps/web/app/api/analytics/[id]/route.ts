@@ -1,9 +1,10 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { getAnalyticsForQrCode } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getUserPlan, getAnalyticsRetentionDate } from "@/lib/plan-enforcement";
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -35,3 +36,5 @@ export async function GET(
     );
   }
 }
+
+export const GET = measureApi("GET", "/api/analytics/[id]", handleGET);

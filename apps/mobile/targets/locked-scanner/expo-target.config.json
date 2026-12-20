@@ -1,0 +1,8 @@
+{
+  "type": "app-intent",
+  "name": "TeagLockedScanner",
+  "displayName": "teag.me Scanner",
+  "bundleIdentifier": ".locked-scanner",
+  "deploymentTarget": "18.0",
+  "frameworks": ["AVFoundation", "AVKit", "ExtensionKit", "LockedCameraCapture", "SwiftUI"]
+}

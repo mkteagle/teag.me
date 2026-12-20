@@ -1,0 +1,12 @@
+# Android-only configuration for uploads without App Store review credentials.
+name: teag.me Scanner
+repo: ~/developer/teag.me/apps/mobile
+locales: [en-US]
+android:
+  package: me.teag.scanner
+  module: app
+  gradle_dir: android
+  metadata_dir: store/play/listings/en-US
+  play:
+    service_account_json: ~/.config/storeship/play-teagme-scanner.json
+    track: internal

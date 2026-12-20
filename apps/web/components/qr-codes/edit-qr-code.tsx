@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ExtendedQRCode } from "@/components/qr-codes/types";
+import { ExpirationField, expirationISO, localDeadline } from "@/components/qr-codes/expiration-field";
 import { LogoUpload } from "@/components/qr-codes/LogoUpload";
 import { LogoSizeSlider } from "@/components/qr-codes/LogoSizeSlider";
 import Image from "next/image";
@@ -33,6 +34,7 @@ export function EditQRDialog({
 }: EditQRDialogProps) {
   const [redirectUrl, setRedirectUrl] = useState(qrCode?.redirectUrl || "");
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  const [deadline, setDeadline] = useState<string | null>(null);
   const [logoSize, setLogoSize] = useState(20);
   const [removeLogo, setRemoveLogo] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -42,6 +44,7 @@ export function EditQRDialog({
   useEffect(() => {
     if (qrCode) {
       setRedirectUrl(qrCode.redirectUrl);
+      setDeadline(localDeadline(qrCode.expiresAt));
       setLogoDataUrl(qrCode.logoUrl || null);
       setLogoSize(qrCode.logoSize || 20);
       setRemoveLogo(false);
@@ -75,6 +78,7 @@ export function EditQRDialog({
         },
         body: JSON.stringify({
           redirectUrl,
+          expiresAt: deadline === localDeadline(qrCode.expiresAt) ? undefined : expirationISO(deadline),
           logoDataUrl: removeLogo ? null : logoDataUrl,
           logoSize: removeLogo ? null : logoSize,
         }),
@@ -115,7 +119,7 @@ export function EditQRDialog({
         <DialogHeader>
           <DialogTitle>Edit QR Code</DialogTitle>
           <DialogDescription>
-            Update the destination URL and logo for this QR code. The QR code will be regenerated with your changes.
+            Update the destination URL, expiration and logo for this QR code. The QR code will be regenerated with your changes.
           </DialogDescription>
         </DialogHeader>
 
@@ -138,6 +142,8 @@ export function EditQRDialog({
               {qrCode?.routingUrl}
             </p>
           </div>
+
+          <ExpirationField value={deadline} onChange={setDeadline} />
 
           <div className="space-y-2">
             <Label>Logo (Optional)</Label>

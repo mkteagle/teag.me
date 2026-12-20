@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { getDb } from "@/lib/db";
@@ -5,7 +6,7 @@ import { subscriptions } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const body = await request.text();
   const signature = request.headers.get("stripe-signature");
 
@@ -173,3 +174,5 @@ async function updateSubscriptionFromStripe(
     })
     .where(eq(subscriptions.userId, userId));
 }
+
+export const POST = measureApi("POST", "/api/stripe/webhook", handlePOST);

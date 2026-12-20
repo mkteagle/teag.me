@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,7 +15,7 @@ import { UpgradeWall } from "@/components/upgrade-wall";
 import { usePlan } from "@/lib/hooks/use-plan";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { capture } from "@/lib/posthog";
-import { Plus, ChevronLeft, ChevronRight, Zap } from "lucide-react";
+import { Plus, Zap } from "lucide-react";
 
 interface PaginationInfo {
   page: number;
@@ -26,6 +26,8 @@ interface PaginationInfo {
 
 export default function DashboardPage() {
   const [qrCodes, setQrCodes] = useState<ExtendedQRCode[]>([]);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [qrToDelete, setQrToDelete] = useState<ExtendedQRCode | null>(null);
@@ -59,6 +61,7 @@ export default function DashboardPage() {
     const request = new AbortController();
     const fetchQRCodes = async () => {
       setLoading(true);
+      setFailed(false);
       try {
         const archived = activeTab === "archived";
         const response = await fetch(
@@ -72,13 +75,18 @@ export default function DashboardPage() {
 
         const data = await response.json();
         if (request.signal.aborted) return;
-        setQrCodes(data.qrCodes ?? []);
+        setQrCodes((current) => {
+          if (pagination.page === 1) return data.qrCodes;
+          const loaded = new Set(current.map((code) => code.id));
+          return [...current, ...data.qrCodes.filter((code: ExtendedQRCode) => !loaded.has(code.id))];
+        });
         if (data.pagination) {
           const next = data.pagination as PaginationInfo;
-          setPagination({ ...next, page: Math.min(next.page, Math.max(1, next.totalPages)) });
+          setPagination(next);
         }
       } catch (error) {
         if (request.signal.aborted) return;
+        setFailed(true);
         console.error(error);
         toast({
           title: "Error",
@@ -115,7 +123,31 @@ export default function DashboardPage() {
     );
   };
 
-  const reloadList = () => setListRevision((current) => current + 1);
+  const reloadList = () => {
+    setPagination((current) => ({ ...current, page: 1 }));
+    setListRevision((current) => current + 1);
+  };
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target || loading || failed || pagination.page >= pagination.totalPages) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setLoading(true);
+        setPagination((current) => ({ ...current, page: current.page + 1 }));
+      }
+    }, { rootMargin: "400px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [loading, failed, pagination]);
+
+  useEffect(() => {
+    const next = Math.min(...qrCodes.map((code) => code.expiresAt ? new Date(code.expiresAt).getTime() : Infinity));
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(reloadList, Math.min(2147483647, Math.max(1000, next - Date.now() + 250)));
+    return () => window.clearTimeout(timer);
+  }, [qrCodes]);
 
   const handleArchive = async (qr: ExtendedQRCode, archived: boolean) => {
     try {
@@ -192,7 +224,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-4xl font-extrabold tracking-[-0.055em] sm:text-[3.45rem] sm:leading-none">Your codes</h1>
           <p className="mt-2 text-sm text-muted-foreground sm:mt-3 sm:text-base" aria-live="polite">
-            {loading ? "Loading codes…" : `${pagination.totalCount.toLocaleString()} ${activeTab === "archived" ? "archived " : ""}${pagination.totalCount === 1 ? "code" : "codes"} · ${totalScans.toLocaleString()} scans${scanHistoryDays ? ` in the last ${scanHistoryDays} days` : ""}${pagination.totalPages > 1 ? " on this page" : ""}`}
+            {loading ? "Loading codes…" : `${pagination.totalCount.toLocaleString()} ${activeTab === "archived" ? "archived " : ""}${pagination.totalCount === 1 ? "code" : "codes"} · ${totalScans.toLocaleString()} scans${scanHistoryDays ? ` in the last ${scanHistoryDays} days` : ""}${pagination.totalPages > pagination.page ? " in loaded codes" : ""}`}
           </p>
         </div>
         {atQrLimit ? (
@@ -228,7 +260,7 @@ export default function DashboardPage() {
       </Tabs>
 
       <div id="code-list" role="tabpanel" aria-labelledby={`${activeTab}-codes`}>
-        {loading ? <TableLoading /> : qrCodes.length > 0 ? (
+        {loading && pagination.page === 1 ? <TableLoading /> : qrCodes.length > 0 ? (
           <CodeList qrCodes={qrCodes} trendDays={scanHistoryDays ?? undefined} onDelete={handleDeleteClick} onArchive={handleArchive} onEdit={handleEditClick} />
         ) : (
           <div className="border-t py-12 text-center">
@@ -240,19 +272,10 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {pagination.totalPages > 1 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <p className="text-sm text-muted-foreground">Page {pagination.page} of {pagination.totalPages}</p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))} disabled={loading || pagination.page === 1}>
-              <ChevronLeft className="size-4" aria-hidden="true" /> Previous
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))} disabled={loading || pagination.page >= pagination.totalPages}>
-              Next <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
-      )}
+      <div ref={sentinel} role="status" className="py-3 text-center text-sm text-muted-foreground">
+        {loading && pagination.page > 1 && "Loading more codes…"}
+        {failed && <Button variant="outline" onClick={() => setListRevision((current) => current + 1)}>Retry</Button>}
+      </div>
 
       <DeleteDialog
         open={deleteDialogOpen}

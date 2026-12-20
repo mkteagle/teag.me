@@ -1,9 +1,10 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getUserPlan } from "@/lib/plan-enforcement";
 
-export async function POST() {
+async function handlePOST() {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -36,3 +37,5 @@ export async function POST() {
     );
   }
 }
+
+export const POST = measureApi("POST", "/api/stripe/portal", handlePOST);

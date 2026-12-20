@@ -1,8 +1,9 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { findQrCodeById, findUserRole, updateQrCode } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth-session";
 
-export async function PATCH(
+async function handlePATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -51,3 +52,5 @@ export async function PATCH(
     return NextResponse.json({ error: "Failed to archive QR code" }, { status: 500 });
   }
 }
+
+export const PATCH = measureApi("PATCH", "/api/qr-code/[id]/archive", handlePATCH);

@@ -8,6 +8,7 @@ import { and, eq, or, sql } from "drizzle-orm";
 
 import { getDb } from "@/lib/db";
 import { subscriptions } from "@/lib/db/schema";
+import { getOrCreateStoreAccountToken } from "./store-account-token";
 import { canUseAppStoreEnvironment, getAppStoreSandboxUserId } from "./app-store-environment";
 
 export const APP_STORE_PRODUCT_ID = "me.teag.scanner.pro.monthly";
@@ -68,28 +69,6 @@ export async function verifyAppStoreNotification(signedPayload: string) {
   throw lastError instanceof Error ? lastError : new Error("Invalid App Store notification");
 }
 
-export async function getOrCreateAppStoreAccountToken(userId: string) {
-  const database = getDb();
-  const [existing] = await database
-    .select({ token: subscriptions.appStoreAccountToken })
-    .from(subscriptions)
-    .where(eq(subscriptions.userId, userId))
-    .limit(1);
-  if (existing?.token) return existing.token;
-
-  const token = crypto.randomUUID();
-  const [saved] = await database
-    .insert(subscriptions)
-    .values({ id: crypto.randomUUID(), userId, appStoreAccountToken: token, plan: "FREE", status: "active" })
-    .onConflictDoUpdate({
-      target: subscriptions.userId,
-      set: { appStoreAccountToken: sql`coalesce(${subscriptions.appStoreAccountToken}, ${token})`, updatedAt: new Date() },
-    })
-    .returning({ token: subscriptions.appStoreAccountToken });
-  if (!saved?.token) throw new Error("Unable to create App Store account token");
-  return saved.token;
-}
-
 function transactionStatus(transaction: JWSTransactionDecodedPayload) {
   if (transaction.revocationDate) return "revoked";
   if (!transaction.expiresDate || transaction.expiresDate <= Date.now()) return "expired";
@@ -110,7 +89,7 @@ export async function applyVerifiedTransaction(userId: string, transaction: JWST
     throw new Error("This account is not enabled for App Store sandbox purchases");
   }
 
-  const token = await getOrCreateAppStoreAccountToken(userId);
+  const token = await getOrCreateStoreAccountToken(userId);
   if (transaction.appAccountToken.toLowerCase() !== token.toLowerCase()) {
     throw new Error("This App Store subscription belongs to a different teag.me account");
   }

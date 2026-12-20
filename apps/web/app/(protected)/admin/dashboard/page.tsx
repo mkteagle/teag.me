@@ -1,4 +1,5 @@
 "use client";
+import AndroidComposer from "./android-composer";
 import { useEffect, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
@@ -108,9 +109,19 @@ export default function AdminPage() {
 
   return (
     <div className="container mx-auto p-8">
+      <h1 className="mb-6 text-3xl font-bold">Admin dashboard</h1>
+      <AndroidComposer />
+      <a className="underline" href="/api/admin/testers">Download Android tester emails</a>
+      <form method="post" action="/api/admin/testers" className="my-5 grid gap-3">
+        <label>Confirmed Android tester
+          <input type="email" name="email" required placeholder="Google Play email" className="ml-3 rounded border p-2" />
+        </label>
+        <label><input type="checkbox" required name="confirmed" /> I checked that this person joined the test.</label>
+        <button className="w-fit rounded bg-primary px-4 py-2 text-primary-foreground">Grant six months of Pro</button>
+      </form>
       <Card className="hover-lift glassmorphism">
         <CardHeader>
-          <CardTitle>Admin Dashboard - All QR Codes</CardTitle>
+          <CardTitle>All QR codes</CardTitle>
         </CardHeader>
         <CardContent>
           <QRCodesTable

@@ -1,6 +1,6 @@
 Scan safely. Create QR codes. Track what happens next.
 
-QR Code by teag.me is a fast, private QR scanner and creator. Point your camera at a code to see its real destination before opening it, or turn any website into a clean QR code you can save and share.
+teag.me Scanner is a fast, private QR scanner and creator. Point your camera at a code to see its real destination before opening it, or turn any website into a clean QR code you can save and share.
 
 WHAT IT DOES
 - Scan any QR code with your camera, instantly
@@ -21,8 +21,10 @@ PRIVATE BY DEFAULT
 - Wi-Fi passwords and plain-text codes are never saved or uploaded.
 - Privacy-safe product analytics never include scanned content, URLs, photos, credentials, or precise location. No ads or cross-app tracking.
 
-The whole point of a QR code is that you can't read it with your own eyes. QR Code by teag.me gives you back that step—and makes it just as easy to create a code of your own.
+The whole point of a QR code is that you can't read it with your own eyes. teag.me Scanner gives you back that step—and makes it just as easy to create a code of your own.
 
 A companion to teag.me, the QR and short-link product that helps you tag it, share it, and track it.
 
 Tag it. Share it. Track it.
+
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/

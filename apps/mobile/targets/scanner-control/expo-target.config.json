@@ -1,0 +1,7 @@
+{
+  "type": "widget",
+  "name": "TeagScannerControl",
+  "displayName": "teag.me Scanner",
+  "bundleIdentifier": ".scanner-control",
+  "deploymentTarget": "18.0"
+}

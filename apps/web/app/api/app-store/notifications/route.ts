@@ -1,10 +1,11 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 
 import { applyVerifiedNotification, verifyAppStoreNotification } from "@/lib/app-store";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const body = await request.json() as { signedPayload?: unknown };
     if (typeof body.signedPayload !== "string" || body.signedPayload.length > 250_000) {
@@ -18,3 +19,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid notification" }, { status: 400 });
   }
 }
+
+export const POST = measureApi("POST", "/api/app-store/notifications", handlePOST);

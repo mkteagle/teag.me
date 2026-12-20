@@ -1,0 +1,6 @@
+<resources>
+  <string name="google_app_id" translatable="false">1:644108524948:android:20c9f18284539304d60381</string>
+  <string name="google_api_key" translatable="false">AIzaSyDsy_8kmOkKTcxEGN1e5-5P9UG1fTkVxxQ</string>
+  <string name="gcm_defaultSenderId" translatable="false">644108524948</string>
+  <string name="project_id" translatable="false">teag-scanner-android</string>
+</resources>

@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     color: colors.verdantGreen,
     letterSpacing: 0.6,
   },
-  domain: { color: colors.white, fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
+  domain: { color: colors.ink, fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
   redirects: { fontFamily: MONO, fontSize: 11, color: colors.mutedLabel, marginTop: 11, lineHeight: 17 },
   bars: { flexDirection: 'row', gap: 7, marginTop: 14 },
   bar: { flex: 1, height: 5, borderRadius: 3 },
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   barLabel: { fontFamily: MONO, fontSize: 8.5, color: '#6B7280' },
   actions: { marginTop: 20, gap: 10 },
   primaryBtn: { backgroundColor: colors.accent, paddingVertical: 15, borderRadius: 14, alignItems: 'center' },
-  primaryBtnText: { color: colors.pureWhite, fontSize: 15, fontWeight: '600' },
+  primaryBtnText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   quietBtn: { paddingVertical: 9, alignItems: 'center' },
   quietBtnText: { color: colors.mutedLabel, fontSize: 14, fontWeight: '500' },
 });

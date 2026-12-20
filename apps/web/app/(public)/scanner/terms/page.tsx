@@ -34,8 +34,8 @@ export default function ScannerTermsPage() {
           optional paid teag.me Pro subscription. We grant you a personal,
           non-exclusive, non-transferable, revocable license to install and use
           the app on devices you own or control, for both personal and
-          commercial use, subject to these Terms and the App Store Terms of
-          Service.
+          commercial use, subject to these Terms and the terms of the store
+          where you downloaded the app.
         </p>
       </LegalSection>
 
@@ -44,24 +44,25 @@ export default function ScannerTermsPage() {
           An account is optional. You can permanently delete your account and synced data inside the app from History &gt; Account &gt; Delete account, or at our <a href="/scanner/delete-account">account deletion page</a>. Account deletion removes your profile, authentication records, synced URL history, tracked QR codes, their scan analytics, and your teag.me entitlement record. Deletion cannot be undone.
         </p>
         <p>
-          Deleting your account does not cancel an Apple subscription. You must manage or cancel App Store billing separately through your Apple ID subscription settings. If you delete an account with an active subscription, contact <a href="mailto:hello@teag.me">hello@teag.me</a> if you need help associating a valid purchase with a new account.
+          Deleting your account leaves your subscription active. Cancel it separately in the App Store or Google Play. If you delete an account with an active subscription, contact <a href="mailto:hello@teag.me">hello@teag.me</a> if you need help associating a valid purchase with a new account.
         </p>
       </LegalSection>
 
       <LegalSection title="teag.me Pro subscription">
         <p>
           Anonymous scanning and local history are free. You may purchase teag.me
-          Pro as an auto-renewing monthly subscription through Apple. The price
-          shown in the app is charged to your Apple ID when you confirm purchase.
-          Your subscription renews automatically unless you cancel at least 24
-          hours before the current period ends. Apple may charge your account for
-          renewal within 24 hours before that period ends.
+          Pro as an auto-renewing monthly subscription through the App Store or
+          Google Play. When you confirm the purchase, the store charges the price
+          shown in the app to your store account. The subscription renews
+          automatically unless you cancel before the store's renewal deadline.
+          For App Store purchases, cancel at least 24 hours before the current
+          period ends.
         </p>
         <p>
-          Manage or cancel the subscription in your App Store account settings.
-          Restoring purchases verifies the active Apple subscription against the
-          teag.me account currently signed in. Purchases are subject to Apple&apos;s
-          payment and refund terms.
+          Manage or cancel the subscription in the store where you purchased it.
+          Restoring purchases verifies the active subscription against the
+          teag.me account currently signed in. The store's payment and refund
+          terms apply.
         </p>
       </LegalSection>
 

@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 import { findQrCodeById } from "@/lib/db/queries";
 import { isCameraInvocationId, recordScan } from "@/lib/scan-tracking";
@@ -8,7 +9,7 @@ function destination(redirectUrl: string) {
   return NextResponse.json({ redirectUrl }, noStore);
 }
 
-export async function GET(
+async function handleGET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -22,7 +23,7 @@ export async function GET(
   return destination(qrCode.redirectUrl);
 }
 
-export async function POST(
+async function handlePOST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -40,3 +41,6 @@ export async function POST(
 
   return destination(qrCode.redirectUrl);
 }
+
+export const GET = measureApi("GET", "/api/qr-code/[id]/resolve", handleGET);
+export const POST = measureApi("POST", "/api/qr-code/[id]/resolve", handlePOST);

@@ -1,0 +1,45 @@
+diff --git a/build/target.js b/build/target.js
+index e968aaac9cd40dfe0231d33906b415dfeb81d74b..db691289ca997e7b9b4afeab33e93f9f35258412 100644
+--- a/build/target.js
++++ b/build/target.js
+@@ -710,6 +710,12 @@ function isNativeTargetOfType(target, type) {
+             "com.apple.product-type.application.on-demand-install-capable") {
+         return true;
+     }
++    if (type === "app-intent" &&
++        target.props.productType === "com.apple.product-type.extensionkit-extension") {
++        const info = target.getDefaultConfiguration().getInfoPlist();
++        const point = info.EXAppExtensionAttributes?.EXExtensionPointIdentifier;
++        return point === "com.apple.appintents-extension" || point === "com.apple.securecapture";
++    }
+     const hasWatchOS = "WATCHOS_DEPLOYMENT_TARGET" in
+         target.getDefaultConfiguration().props.buildSettings;
+     if (type === "watch-widget" &&
+diff --git a/build/with-xcode-changes.js b/build/with-xcode-changes.js
+index 96ded68c694a0eaae6e4068f09a55c50b119bc0c..f73c9d675b9072c804ef59b2446e6c8d884b9c97 100644
+--- a/build/with-xcode-changes.js
++++ b/build/with-xcode-changes.js
+@@ -218,20 +218,9 @@ async function applyXcodeChanges(config, project, props) {
+         }
+     }
+     if (targetToUpdate) {
+-        // Remove existing build phases
+-        targetToUpdate.props.buildConfigurationList.props.buildConfigurations.forEach((config) => {
+-            config.getReferrers().forEach((ref) => {
+-                ref.removeReference(config.uuid);
+-            });
+-            config.removeFromProject();
+-        });
+-        // Remove existing build configuration list
+-        targetToUpdate.props.buildConfigurationList
+-            .getReferrers()
+-            .forEach((ref) => {
+-            ref.removeReference(targetToUpdate.props.buildConfigurationList.uuid);
+-        });
+-        targetToUpdate.props.buildConfigurationList.removeFromProject();
++        // Keep the list before removing the referrer's property.
++        const previousConfigurations = targetToUpdate.props.buildConfigurationList;
++        previousConfigurations.removeFromProject();
+         // Create new build phases
+         targetToUpdate.props.buildConfigurationList =
+             (0, configuration_list_1.createConfigurationListForType)(project, props);

@@ -1,8 +1,12 @@
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { reportActivity } from "./server-analytics";
+import { getMonthlyScanUsage, getScanMonthStart, lockScanUsage } from "./db/qr-cleanup";
+import { unexpired } from "./qr-expiration";
+import { and, count, desc, eq, gt, gte, inArray } from "drizzle-orm";
 import { getDb } from "./db";
-import { monthlyScanUsage, qrCodes, scans, subscriptions, users } from "./db/schema";
+import { monthlyScanUsage, playStoreEntitlements, qrCodes, scans, subscriptions, testerSignups, users } from "./db/schema";
 import { type PlanId, getPlanLimits } from "./plans";
 import { canUseAppStoreEnvironment } from "./app-store-environment";
+import { canUsePlayTestPurchase, PLAY_STORE_ACTIVE_STATES } from "./play-store";
 
 export interface UserPlan {
   plan: PlanId;
@@ -10,7 +14,7 @@ export interface UserPlan {
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
   currentPeriodEnd: Date | null;
-  billingSource: "stripe" | "app_store" | null;
+  billingSource: "stripe" | "app_store" | "play_store" | null;
 }
 
 export interface UsageCheck {
@@ -21,9 +25,20 @@ export interface UsageCheck {
 }
 
 export async function getUserPlan(userId: string, database: Pick<ReturnType<typeof getDb>, "select"> = getDb()): Promise<UserPlan> {
-  const [[user], [sub]] = await Promise.all([
+  const [[user], [sub], [playStore], [tester]] = await Promise.all([
     database.select({ role: users.role }).from(users).where(eq(users.id, userId)).limit(1),
     database.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1),
+    database.select({ expiresAt: playStoreEntitlements.expiresAt }).from(playStoreEntitlements)
+      .where(and(
+        eq(playStoreEntitlements.userId, userId),
+        inArray(playStoreEntitlements.status, PLAY_STORE_ACTIVE_STATES),
+        gt(playStoreEntitlements.expiresAt, new Date()),
+        canUsePlayTestPurchase(userId) ? undefined : eq(playStoreEntitlements.testPurchase, false),
+      ))
+      .orderBy(desc(playStoreEntitlements.expiresAt)).limit(1),
+    database.select({ proUntil: testerSignups.proUntil }).from(testerSignups)
+      .where(and(eq(testerSignups.approvedUserId, userId), gt(testerSignups.proUntil, new Date())))
+      .limit(1),
   ]);
 
   // Admins always get Pro — not tied to billing
@@ -37,15 +52,15 @@ export async function getUserPlan(userId: string, database: Pick<ReturnType<type
       sub.appStoreExpiresAt &&
       sub.appStoreExpiresAt.getTime() > Date.now()
   );
-  const plan: PlanId = isAdmin || stripeActive || appStoreActive ? "PRO" : "FREE";
+  const plan: PlanId = isAdmin || stripeActive || appStoreActive || playStore || tester ? "PRO" : "FREE";
 
   return {
     plan,
     limits: getPlanLimits(plan),
     stripeCustomerId: sub?.stripeCustomerId ?? null,
     stripeSubscriptionId: sub?.stripeSubscriptionId ?? null,
-    currentPeriodEnd: appStoreActive ? sub?.appStoreExpiresAt ?? null : sub?.currentPeriodEnd ?? null,
-    billingSource: appStoreActive ? "app_store" : stripeActive ? "stripe" : null,
+    currentPeriodEnd: appStoreActive ? sub?.appStoreExpiresAt ?? null : playStore?.expiresAt ?? (stripeActive ? sub?.currentPeriodEnd : tester?.proUntil) ?? null,
+    billingSource: appStoreActive ? "app_store" : playStore ? "play_store" : stripeActive ? "stripe" : null,
   };
 }
 
@@ -58,7 +73,7 @@ export async function checkQrCodeLimit(
     .select({ activeCount: count() })
     .from(qrCodes)
     .where(
-      and(eq(qrCodes.userId, userId), eq(qrCodes.archived, false))
+      and(unexpired, eq(qrCodes.userId, userId), eq(qrCodes.archived, false))
     );
 
   return {
@@ -86,38 +101,6 @@ export async function checkScanLimit(
   };
 }
 
-function getScanMonthStart(date: Date) {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
-}
-
-async function getMonthlyScanUsage(
-  database: Pick<ReturnType<typeof getDb>, "select">,
-  userId: string,
-  monthStart: Date
-) {
-  const storedUsage = database
-    .select({ count: monthlyScanUsage.scanCount })
-    .from(monthlyScanUsage)
-    .where(and(eq(monthlyScanUsage.userId, userId), eq(monthlyScanUsage.monthStart, monthStart)));
-  // Existing months have scan rows before their first usage counter is written.
-  const existingScans = database
-    .select({ count: count() })
-    .from(scans)
-    .innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id))
-    .where(and(eq(qrCodes.userId, userId), gte(scans.timestamp, monthStart)));
-  const [usage] = await database
-    .select({ count: sql<number>`coalesce((${storedUsage}), (${existingScans}))`.mapWith(Number) })
-    .from(users)
-    .where(eq(users.id, userId));
-
-  return usage?.count ?? 0;
-}
-
-async function lockScanUsage(database: Pick<ReturnType<typeof getDb>, "execute">, userId: string) {
-  // Scan creation and code deletion share the per-owner lock.
-  await database.execute(sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`);
-}
-
 type ScanTransaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
 
 export async function trackScanWithinQuota(
@@ -126,18 +109,19 @@ export async function trackScanWithinQuota(
 ) {
   const { limits } = await getUserPlan(userId);
 
-  await getDb().transaction(async (transaction) => {
+  return getDb().transaction(async (transaction) => {
     await lockScanUsage(transaction, userId);
     const timestamp = new Date();
     const monthStart = getScanMonthStart(timestamp);
     const current = await getMonthlyScanUsage(transaction, userId, monthStart);
-    if (current >= limits.maxScansPerMonth || !await insert(transaction, timestamp)) return;
+    if (current >= limits.maxScansPerMonth || !await insert(transaction, timestamp)) return false;
 
     await transaction.insert(monthlyScanUsage).values({ userId, monthStart, scanCount: current + 1 })
       .onConflictDoUpdate({
         target: [monthlyScanUsage.userId, monthlyScanUsage.monthStart],
         set: { scanCount: current + 1 },
       });
+    return true;
   });
 }
 
@@ -145,29 +129,16 @@ export async function createTrackedScan(
   userId: string,
   values: Omit<typeof scans.$inferInsert, "timestamp">
 ) {
-  await trackScanWithinQuota(userId, async (transaction, timestamp) => {
+  const recorded = await trackScanWithinQuota(userId, async (transaction, timestamp) => {
+    const [code] = await transaction.select({ id: qrCodes.id }).from(qrCodes)
+      .where(and(unexpired, eq(qrCodes.id, values.qrCodeId), eq(qrCodes.userId, userId)));
+    if (!code) return false;
     const [inserted] = await transaction.insert(scans).values({ ...values, timestamp })
       .onConflictDoNothing({ target: scans.id })
       .returning({ id: scans.id });
     return Boolean(inserted);
   });
-}
-
-export async function deleteTrackedQrCode(id: string, userId: string) {
-  await getDb().transaction(async (transaction) => {
-    await lockScanUsage(transaction, userId);
-    const monthStart = getScanMonthStart(new Date());
-    const scanCount = await getMonthlyScanUsage(transaction, userId, monthStart);
-    const [deleted] = await transaction.delete(qrCodes)
-      .where(and(eq(qrCodes.id, id), eq(qrCodes.userId, userId)))
-      .returning({ id: qrCodes.id });
-
-    // Preserve the current month's quota after the scan rows cascade away.
-    if (deleted && scanCount > 0) {
-      await transaction.insert(monthlyScanUsage).values({ userId, monthStart, scanCount })
-        .onConflictDoNothing();
-    }
-  });
+  if (recorded) await reportActivity(values.type === "click" ? "public_qr_redirect" : "public_qr_scan");
 }
 
 export async function checkFeatureAccess(

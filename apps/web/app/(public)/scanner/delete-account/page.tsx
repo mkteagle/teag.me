@@ -34,6 +34,10 @@ export default function DeleteAccountPage() {
         <p>Deleting your teag.me account does not cancel billing managed by Apple. Before deleting, manage or cancel an active subscription in Settings &gt; Apple Account &gt; Subscriptions. Apple keeps purchase records under its own privacy and retention policies.</p>
       </LegalSection>
 
+      <LegalSection title="Sign in with Apple">
+        <p>If teag.me still appears under Sign in with Apple after deletion, you can remove its access in Settings &gt; Apple Account &gt; Sign in with Apple.</p>
+      </LegalSection>
+
       <LegalSection title="Need help?">
         <p>If you cannot access your account, email <a href="mailto:privacy@teag.me">privacy@teag.me</a> from the account email address. We may ask you to verify ownership before processing a deletion request.</p>
       </LegalSection>

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import PostHog from 'posthog-react-native';
 
 type AnalyticsValue = string | number | boolean | null;
@@ -10,17 +11,22 @@ const client = key
   ? new PostHog(key, {
       host: process.env.EXPO_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
       enableSessionReplay: false,
+      disableGeoip: true,
+      personProfiles: 'identified_only',
     })
   : null;
 
-client?.register({
+const appProperties = {
   app: 'teag.me',
   platform: 'mobile',
+  os: Platform.OS,
   environment: __DEV__ ? 'development' : 'production',
-});
+};
+
+void client?.ready().then(() => client.register(appProperties)).catch(() => {});
 
 export function capture(event: string, properties?: Record<string, AnalyticsValue>) {
-  client?.capture(event, properties);
+  client?.capture(event, { ...properties, ...appProperties });
 }
 
 export function identify(userId: string) {
@@ -28,5 +34,10 @@ export function identify(userId: string) {
 }
 
 export function resetAnalytics() {
-  client?.reset();
+  if (!client) return;
+  void client.ready().then(() => {
+    if (client.getDistinctId() === client.getAnonymousId()) return;
+    client.reset();
+    client.register(appProperties);
+  }).catch(() => {});
 }

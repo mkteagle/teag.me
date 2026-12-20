@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { generateQRWithLogoBuffer, InvalidLogoError, processLogoImage } from "@/lib/qr-with-logo";
@@ -85,7 +86,7 @@ function imageResponse(
   return new NextResponse(buffer as unknown as BodyInit, { headers });
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const raw = searchParams.get("text") ?? searchParams.get("url");
@@ -107,7 +108,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const raw = body.text ?? body.url;
@@ -138,3 +139,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+export const GET = measureApi("GET", "/api/qr-code/generate", handleGET);
+export const POST = measureApi("POST", "/api/qr-code/generate", handlePOST);

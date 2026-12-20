@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 
 import { colors, MONO } from '../lib/theme';
@@ -26,6 +27,7 @@ export function CreateScreen({ signedIn, onSignIn, onCreated, onClose, initialUr
   const create = async () => {
     if (!url.trim()) return Alert.alert('Add a destination', 'Enter the website this QR code should open.');
     if (tracked && !signedIn) return onSignIn();
+    capture('qr_code_create_started', { tracked });
     setBusy(true);
     try {
       const qr = await generateQr(url, tracked);
@@ -45,6 +47,7 @@ export function CreateScreen({ signedIn, onSignIn, onCreated, onClose, initialUr
       capture(`qr_code_${action}d`, { tracked: result.tracked });
       if (action === 'save') Alert.alert('Saved', 'The QR code was added to Photos.');
     } catch (error) {
+      capture('qr_code_export_failed', { action, tracked: result.tracked });
       Alert.alert(action === 'save' ? 'Could not save' : 'Could not share', error instanceof Error ? error.message : 'Please try again.');
     }
   };
@@ -75,7 +78,7 @@ export function CreateScreen({ signedIn, onSignIn, onCreated, onClose, initialUr
             </View>
             {!signedIn && tracked && <Pressable onPress={onSignIn}><Text style={styles.signInHint}>Sign in to create a tracked code →</Text></Pressable>}
             <Pressable disabled={busy} onPress={create} style={({ pressed }) => [styles.primary, pressed && styles.pressed, busy && styles.disabled]}>
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryText}>{tracked ? 'Create tracked QR code' : 'Create QR code'}</Text>}
+              {busy ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>{tracked ? 'Create tracked QR code' : 'Create QR code'}</Text>}
             </Pressable>
             <Text style={styles.footnote}>{tracked ? 'FREE: 10 ACTIVE CODES · PRO: UNLIMITED' : 'STATIC CODE · NO ACCOUNT REQUIRED'}</Text>
           </> : <View style={styles.resultWrap}>
@@ -103,26 +106,26 @@ export function CreateScreen({ signedIn, onSignIn, onCreated, onClose, initialUr
 const styles = StyleSheet.create({
   flex: { flex: 1 }, screen: { flex: 1, backgroundColor: colors.phoneBody },
   header: { minHeight: 56, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  headerAction: { color: colors.white, fontSize: 15, fontWeight: '700' }, headerSpacer: { width: 44 },
+  headerAction: { color: colors.ink, fontSize: 15, fontWeight: '700' }, headerSpacer: { width: 44 },
   content: { padding: 24, paddingBottom: 48 },
-  eyebrow: { fontFamily: MONO, color: colors.accent, fontSize: 10, fontWeight: '700', letterSpacing: 1.6, marginTop: 18, marginBottom: 12 },
-  title: { color: colors.white, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -1.3 },
-  subtitle: { color: '#A8AFBA', fontSize: 16, lineHeight: 24, marginTop: 12, marginBottom: 30 },
-  fieldCard: { backgroundColor: '#171B22', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 18, padding: 18 },
-  label: { fontFamily: MONO, color: '#8C95A3', fontSize: 10, fontWeight: '700', letterSpacing: 1.1, marginBottom: 10 },
-  input: { color: colors.white, fontSize: 18, fontWeight: '600', paddingVertical: 6 },
-  trackCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#171B22', borderWidth: 1, borderColor: 'rgba(15,123,255,0.25)', borderRadius: 18, padding: 18, marginTop: 14 },
-  trackCopy: { flex: 1 }, trackTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, trackTitle: { color: colors.white, fontSize: 15, fontWeight: '800' },
-  badge: { fontFamily: MONO, color: colors.accent, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 }, trackBody: { color: '#8C95A3', fontSize: 13, lineHeight: 19, marginTop: 5 },
-  signInHint: { color: colors.accent, fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 14 },
+  eyebrow: { fontFamily: MONO, color: colors.accentInk, fontSize: 10, fontWeight: '700', letterSpacing: 1.6, marginTop: 18, marginBottom: 12 },
+  title: { color: colors.ink, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -1.3 },
+  subtitle: { color: colors.muted, fontSize: 16, lineHeight: 24, marginTop: 12, marginBottom: 30 },
+  fieldCard: { backgroundColor: colors.sheet, borderWidth: 1, borderColor: colors.sheetBorder, borderRadius: 18, padding: 18 },
+  label: { fontFamily: MONO, color: colors.muted, fontSize: 10, fontWeight: '700', letterSpacing: 1.1, marginBottom: 10 },
+  input: { color: colors.ink, fontSize: 18, fontWeight: '600', paddingVertical: 6 },
+  trackCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.sheet, borderWidth: 1, borderColor: colors.sheetBorder, borderRadius: 18, padding: 18, marginTop: 14 },
+  trackCopy: { flex: 1 }, trackTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, trackTitle: { color: colors.ink, fontSize: 15, fontWeight: '800' },
+  badge: { fontFamily: MONO, color: colors.accentInk, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 }, trackBody: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 5 },
+  signInHint: { color: colors.accentInk, fontSize: 13, fontWeight: '700', textAlign: 'center', marginTop: 14 },
   primary: { minHeight: 56, backgroundColor: colors.accent, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginTop: 22, shadowColor: colors.accent, shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '800' }, footnote: { fontFamily: MONO, color: colors.faint, fontSize: 9.5, letterSpacing: 0.8, textAlign: 'center', marginTop: 15 },
+  primaryText: { color: colors.ink, fontSize: 16, fontWeight: '800' }, footnote: { fontFamily: MONO, color: colors.faint, fontSize: 9.5, letterSpacing: 0.8, textAlign: 'center', marginTop: 15 },
   pressed: { opacity: 0.84 }, disabled: { opacity: 0.55 }, resultWrap: { alignItems: 'center' },
   qrFrame: { marginTop: 26, backgroundColor: '#fff', borderRadius: 26, padding: 17, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 16 } },
-  qrImage: { width: 250, height: 250, borderRadius: 10 }, resultHost: { color: colors.white, fontSize: 21, fontWeight: '800', marginTop: 25 },
-  resultUrl: { color: '#8C95A3', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 }, routingPill: { backgroundColor: 'rgba(15,123,255,0.12)', borderWidth: 1, borderColor: 'rgba(15,123,255,0.28)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 14 },
-  routingText: { color: '#74B4FF', fontFamily: MONO, fontSize: 11 }, actionRow: { flexDirection: 'row', gap: 10, marginTop: 24, alignSelf: 'stretch' },
-  secondary: { flex: 1, minHeight: 51, borderRadius: 15, backgroundColor: '#20252D', alignItems: 'center', justifyContent: 'center' }, secondaryText: { color: colors.white, fontSize: 14, fontWeight: '800' },
-  copyButton: { alignSelf: 'stretch', minHeight: 51, borderRadius: 15, borderWidth: 1, borderColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
-  copyText: { color: colors.white, fontSize: 14, fontWeight: '700' }, again: { padding: 18 }, againText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  qrImage: { width: 250, height: 250, borderRadius: 10 }, resultHost: { color: colors.ink, fontSize: 21, fontWeight: '800', marginTop: 25 },
+  resultUrl: { color: colors.muted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 6 }, routingPill: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.sheetBorder, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 14 },
+  routingText: { color: colors.accentInk, fontFamily: MONO, fontSize: 11 }, actionRow: { flexDirection: 'row', gap: 10, marginTop: 24, alignSelf: 'stretch' },
+  secondary: { flex: 1, minHeight: 51, borderRadius: 15, backgroundColor: colors.chip, alignItems: 'center', justifyContent: 'center' }, secondaryText: { color: colors.ink, fontSize: 14, fontWeight: '800' },
+  copyButton: { alignSelf: 'stretch', minHeight: 51, borderRadius: 15, borderWidth: 1, borderColor: colors.sheetBorder, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  copyText: { color: colors.ink, fontSize: 14, fontWeight: '700' }, again: { padding: 18 }, againText: { color: colors.accentInk, fontSize: 14, fontWeight: '700' },
 });

@@ -1,7 +1,8 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { generateQRWithLogo, InvalidLogoError, processLogoImage } from "@/lib/qr-with-logo";
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const { redirectUrl, customPath, logoDataUrl, logoSize } = await request.json();
 
@@ -50,3 +51,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
+
+export const POST = measureApi("POST", "/api/qr-code/preview", handlePOST);

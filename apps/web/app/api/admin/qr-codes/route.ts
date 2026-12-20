@@ -1,8 +1,9 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/auth-session";
 import { listAdminQrCodes } from "@/lib/db/queries";
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     try {
       await requireAdminUser();
@@ -37,3 +38,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = measureApi("GET", "/api/admin/qr-codes", handleGET);

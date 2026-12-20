@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -32,6 +33,11 @@ export const users = pgTable("User", {
     .notNull(),
 });
 
+// Prevent a printed, expired code from being claimed by a new destination.
+export const retiredQrPaths = pgTable("RetiredQrPath", {
+  digest: text("digest").primaryKey(),
+});
+
 export const qrCodes = pgTable(
   "QRCode",
   {
@@ -44,6 +50,7 @@ export const qrCodes = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     logoUrl: text("logoUrl"),
     logoSize: integer("logoSize"),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }),
     archived: boolean("archived").notNull().default(false),
     ogTitle: text("ogTitle"),
     ogDescription: text("ogDescription"),
@@ -57,6 +64,7 @@ export const qrCodes = pgTable(
   },
   (table) => ({
     userIdIdx: index("QRCode_userId_idx").on(table.userId),
+    expiresAtIdx: index("QRCode_expiresAt_idx").on(table.expiresAt),
     archivedIdx: index("QRCode_archived_idx").on(table.archived),
   })
 );
@@ -281,6 +289,15 @@ export const subscriptions = pgTable("subscription", {
     .notNull(),
 });
 
+export const playStoreEntitlements = pgTable("play_store_entitlement", {
+  tokenHash: text("tokenHash").primaryKey(),
+  userId: text("userId").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull(),
+  expiresAt: timestamp("expiresAt", { withTimezone: true, mode: "date" }),
+  testPurchase: boolean("testPurchase").notNull(),
+  verifiedAt: timestamp("verifiedAt", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [index("play_store_entitlement_user_idx").on(table.userId)]);
+
 export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
   user: one(users, {
     fields: [subscriptions.userId],
@@ -360,3 +377,22 @@ export const linkPageEvents = pgTable("LinkPageEvent", {
   blockTitle: text("blockTitle"),
   timestamp: timestamp("timestamp", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 }, (table) => [index("LinkPageEvent_pageId_timestamp_idx").on(table.pageId, table.timestamp)]);
+
+export const performanceSamples = pgTable("PerformanceSample", {
+  id: text("id").primaryKey(),
+  recordedAt: timestamp("recordedAt", { withTimezone: true }).defaultNow().notNull(),
+  environment: text("environment").notNull(),
+  route: text("route").notNull(),
+  metric: text("metric").notNull(),
+  value: doublePrecision("value").notNull(),
+  method: text("method"),
+  status: integer("status"),
+}, table => [index("performance_sample_time").on(table.recordedAt)]);
+
+export const testerSignups = pgTable("TesterSignup", {
+  email: text("email").primaryKey(),
+  source: text("source").notNull(),
+  approvedUserId: text("approvedUserId").unique(),
+  proUntil: timestamp("proUntil", { withTimezone: true }),
+  committedAt: timestamp("committedAt", { withTimezone: true }).defaultNow().notNull(),
+});

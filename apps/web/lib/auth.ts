@@ -1,14 +1,16 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { passkey } from "@better-auth/passkey";
 import { expo } from "@better-auth/expo";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { deleteFromR2 } from "@/lib/r2-storage";
 import {
   getAppleClientSecret,
   isAppleAuthConfigured,
+  revokeAppleUserToken,
 } from "@/lib/apple-client-secret";
 import {
   accounts,
@@ -115,10 +117,29 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       beforeDelete: async (user) => {
-        const ownedCodes = await getDb()
-          .select({ id: qrCodes.id, logoUrl: qrCodes.logoUrl })
-          .from(qrCodes)
-          .where(eq(qrCodes.userId, user.id));
+        const db = getDb();
+        const [appleAccounts, ownedCodes] = await Promise.all([
+          db
+            .select({ refreshToken: accounts.refreshToken, accessToken: accounts.accessToken })
+            .from(accounts)
+            .where(and(eq(accounts.userId, user.id), eq(accounts.providerId, "apple"))),
+          db
+            .select({ id: qrCodes.id, logoUrl: qrCodes.logoUrl })
+            .from(qrCodes)
+            .where(eq(qrCodes.userId, user.id)),
+        ]);
+
+        try {
+          await Promise.all(appleAccounts.map(({ refreshToken, accessToken }) => {
+            if (refreshToken) return revokeAppleUserToken(refreshToken, "refresh_token");
+            if (accessToken) return revokeAppleUserToken(accessToken, "access_token");
+          }));
+        } catch (error) {
+          console.error("Unable to revoke Sign in with Apple access during account deletion", error);
+          throw new APIError("SERVICE_UNAVAILABLE", {
+            message: "We couldn’t disconnect Sign in with Apple. Please try deleting your account again.",
+          });
+        }
 
         await deleteFromR2(
           ownedCodes.flatMap((code) => [

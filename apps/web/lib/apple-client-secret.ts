@@ -45,3 +45,26 @@ export async function getAppleClientSecret() {
     .setExpirationTime(now + 60 * 60 * 24 * 150)
     .sign(key);
 }
+
+export async function revokeAppleUserToken(token: string, type: "refresh_token" | "access_token") {
+  const clientId = process.env.APPLE_CLIENT_ID?.trim();
+  if (!clientId) {
+    throw new Error("Sign in with Apple is not fully configured");
+  }
+
+  const response = await fetch("https://appleid.apple.com/auth/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: await getAppleClientSecret(),
+      token,
+      token_type_hint: type,
+    }),
+    signal: AbortSignal.timeout(5000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Sign in with Apple revocation failed with status ${response.status}`);
+  }
+}

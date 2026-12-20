@@ -26,7 +26,7 @@ const proFeatures = [
 export default function UpgradePage() {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<string | null>(null);
-  const [billingSource, setBillingSource] = useState<"stripe" | "app_store" | null>(null);
+  const [billingSource, setBillingSource] = useState<"stripe" | "app_store" | "play_store" | null>(null);
   const [usage, setUsage] = useState<{
     activeQrCodes: { current: number; limit: number };
     scansThisMonth: { current: number; limit: number };
@@ -68,6 +68,10 @@ export default function UpgradePage() {
   const handleManage = async () => {
     if (billingSource === "app_store") {
       window.location.href = "https://apps.apple.com/account/subscriptions";
+      return;
+    }
+    if (billingSource === "play_store") {
+      window.location.href = "https://play.google.com/store/account/subscriptions?sku=me.teag.scanner.pro.monthly&package=me.teag.scanner";
       return;
     }
     setLoading(true);
@@ -149,14 +153,16 @@ export default function UpgradePage() {
             ))}
           </ul>
           <div className="mt-8">
-            {plan === "PRO" ? (
+            {plan === "PRO" && !billingSource ? (
+              <p>Pro is active. No subscription to manage.</p>
+            ) : plan === "PRO" ? (
               <Button
                 className="w-full"
                 variant="secondary"
                 onClick={handleManage}
                 disabled={loading}
               >
-                {loading ? "Loading..." : billingSource === "app_store" ? "Manage in App Store" : "Manage subscription"}
+                {loading ? "Loading..." : billingSource === "app_store" ? "Manage in App Store" : billingSource === "play_store" ? "Manage in Google Play" : "Manage subscription"}
               </Button>
             ) : (
               <Button

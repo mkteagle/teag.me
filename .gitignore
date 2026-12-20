@@ -57,3 +57,5 @@ next-env.d.ts
 secrets.json
 firebase_secrets.json
 .claude
+
+/apps/mobile/modules/*/android/build/

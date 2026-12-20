@@ -1,25 +1,31 @@
+import { measureApi } from "@/lib/api-performance";
+import { parseExpiration } from "@/lib/qr-expiration";
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { generateUniqueShortId } from "@/lib/ids";
 import { generateQRWithLogoBuffer, InvalidLogoError, processLogoImage } from "@/lib/qr-with-logo";
 import { uploadToR2, dataUrlToBuffer } from "@/lib/r2-storage";
-import { createQrCode, findQrCodeById } from "@/lib/db/queries";
+import { createQrCode, qrPathTaken } from "@/lib/db/queries";
 import { getCurrentUser } from "@/lib/auth-session";
 import { checkQrCodeLimit, checkFeatureAccess } from "@/lib/plan-enforcement";
 import { cacheQrCodeMetadata } from "@/lib/metadata";
 import { parseHttpDestination } from "@/lib/http-destination";
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const currentUser = await getCurrentUser();
     const body = await request.json();
-    const { redirectUrl: submittedUrl, customPath, logoDataUrl, logoSize } = body;
+    const { redirectUrl: submittedUrl, customPath, logoDataUrl, logoSize, expiresAt: deadline } = body;
 
     if (!currentUser) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
       );
+    }
+    const expiresAt = parseExpiration(deadline);
+    if (expiresAt === false) {
+      return NextResponse.json({ error: "Choose a valid expiration date and time in the future." }, { status: 400 });
     }
     const redirectUrl = parseHttpDestination(submittedUrl)?.href;
     if (!redirectUrl) {
@@ -92,7 +98,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Check for existing custom path
-      const existing = await findQrCodeById(customPath);
+      const existing = await qrPathTaken(customPath);
 
       if (existing) {
         return NextResponse.json(
@@ -108,7 +114,7 @@ export async function POST(request: NextRequest) {
     } else {
       // Generate a unique short ID if no custom path is provided
       id = await generateUniqueShortId(async (candidate) => {
-        return (await findQrCodeById(candidate)) !== null;
+        return qrPathTaken(candidate);
       });
     }
 
@@ -155,6 +161,7 @@ export async function POST(request: NextRequest) {
       routingUrl: shortUrl,
       logoUrl,
       logoSize: logoSize || null,
+      expiresAt,
     });
 
     // Fetch and cache OG metadata in the background
@@ -164,6 +171,7 @@ export async function POST(request: NextRequest) {
       success: true,
       data: {
         id: qrCode.id,
+        expiresAt: qrCode.expiresAt,
         base64: qrCode.base64,
         redirectUrl: qrCode.redirectUrl,
         routingUrl: qrCode.routingUrl,
@@ -181,3 +189,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
+
+export const POST = measureApi("POST", "/api/qr-code/create", handlePOST);

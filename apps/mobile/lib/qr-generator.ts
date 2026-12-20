@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
-import * as MediaLibrary from 'expo-media-library';
+import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 
 import { API_BASE_URL, authenticatedFetch } from './auth-client';
 
@@ -77,8 +78,11 @@ export async function shareQr(qr: GeneratedQr) {
 }
 
 export async function saveQr(qr: GeneratedQr) {
-  const permission = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
-  if (!permission.granted) throw new Error('Photo access is required to save the QR code.');
+  // Android 11+ can add app-created media through MediaStore without library access.
+  if (Platform.OS !== 'android' || Number(Platform.Version) < 30) {
+    const permission = await requestPermissionsAsync(true);
+    if (!permission.granted) throw new Error('Photo access is required to save the QR code.');
+  }
   const file = qrFile(qr);
-  await MediaLibrary.saveToLibraryAsync(file.uri);
+  await Asset.create(file.uri);
 }

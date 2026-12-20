@@ -1,0 +1,13 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+    android:shortcutId="scan"
+    android:enabled="true"
+    android:icon="@drawable/ic_teag_scan"
+    android:shortcutShortLabel="@string/teag_scan_shortcut">
+    <intent
+      android:action="android.intent.action.VIEW"
+      android:data="teagme-scanner://scan"
+      android:targetPackage="__PACKAGE__"
+      android:targetClass="__PACKAGE__.MainActivity" />
+  </shortcut>
+</shortcuts>

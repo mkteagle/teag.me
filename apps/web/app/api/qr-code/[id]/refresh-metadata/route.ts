@@ -1,9 +1,10 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-session";
 import { findQrCodeById } from "@/lib/db/queries";
 import { cacheQrCodeMetadata } from "@/lib/metadata";
 
-export async function POST(
+async function handlePOST(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -28,3 +29,5 @@ export async function POST(
 
   return NextResponse.json({ success: true });
 }
+
+export const POST = measureApi("POST", "/api/qr-code/[id]/refresh-metadata", handlePOST);

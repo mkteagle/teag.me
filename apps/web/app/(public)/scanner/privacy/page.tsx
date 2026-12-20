@@ -57,7 +57,7 @@ export default function ScannerPrivacyPage() {
           You can permanently delete your account inside the app from History &gt; Account &gt; Delete account, or from our public <a href="/scanner/delete-account">account deletion page</a>. Deletion removes your profile, authentication records, synced URL history, tracked QR codes, associated scan analytics, and teag.me subscription-entitlement record from our primary database. This cannot be undone.
         </p>
         <p>
-          Deleting your teag.me account does not automatically cancel an active Apple subscription because Apple controls App Store billing. Cancel it separately in your Apple ID subscription settings to prevent future renewals. Apple retains purchase records under its own policies.
+          Apple or Google processes payments for subscriptions bought through its store and retains purchase records under its own policies. We store the subscription's verification and entitlement information so Pro access works across devices. To stop renewals after deleting your account, cancel separately in the App Store or Google Play.
         </p>
       </LegalSection>
 

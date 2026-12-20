@@ -1,24 +1,30 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/auth-session";
 import {
   APP_STORE_PRODUCT_ID,
   applyVerifiedTransaction,
-  getOrCreateAppStoreAccountToken,
   verifyAppStoreTransaction,
 } from "@/lib/app-store";
+import { getOrCreateStoreAccountToken } from "@/lib/store-account-token";
 import { getUserPlan } from "@/lib/plan-enforcement";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+async function handleGET() {
   try {
     const user = await requireApiUser();
     const [appAccountToken, userPlan] = await Promise.all([
-      getOrCreateAppStoreAccountToken(user.id),
+      getOrCreateStoreAccountToken(user.id),
       getUserPlan(user.id),
     ]);
-    return NextResponse.json({ appAccountToken, productId: APP_STORE_PRODUCT_ID, plan: userPlan.plan });
+    return NextResponse.json({
+      appAccountToken,
+      productId: APP_STORE_PRODUCT_ID,
+      plan: userPlan.plan,
+      billingSource: userPlan.billingSource,
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "Authentication required") {
       return NextResponse.json({ error: error.message }, { status: 401 });
@@ -28,7 +34,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const user = await requireApiUser();
     const body = await request.json() as { signedTransaction?: unknown };
@@ -47,3 +53,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
+
+export const GET = measureApi("GET", "/api/app-store/entitlement", handleGET);
+export const POST = measureApi("POST", "/api/app-store/entitlement", handlePOST);

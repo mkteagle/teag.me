@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/auth-session";
@@ -5,7 +6,7 @@ import {
   clearUserCapturedCodes,
   countUserCapturedCodes,
   createCapturedCodes,
-  findExistingCapturedClientIds,
+  findExistingCapturedIds,
   listUserCapturedCodes,
 } from "@/lib/db/queries";
 import { getUserPlan } from "@/lib/plan-enforcement";
@@ -60,13 +61,25 @@ function parseCapture(value: IncomingCapture, userId: string) {
   };
 }
 
-export async function GET(request: NextRequest) {
+async function handleGET(request: NextRequest) {
   try {
     const user = await requireApiUser();
     const page = Math.max(1, Number.parseInt(request.nextUrl.searchParams.get("page") ?? "1", 10) || 1);
     const limit = Math.min(100, Math.max(1, Number.parseInt(request.nextUrl.searchParams.get("limit") ?? "50", 10) || 50));
+    const cursorParam = request.nextUrl.searchParams.get("cursor");
+    let cursor: { capturedAt: string; id: string } | null | undefined = cursorParam === null ? undefined : null;
+    if (cursorParam) {
+      const [timestamp, id, extra] = cursorParam.split("~");
+      const capturedAt = new Date(timestamp);
+      if (extra !== undefined || !id || !/^[A-Za-z0-9_-]{1,128}$/.test(id) ||
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(timestamp) ||
+          !Number.isFinite(capturedAt.getTime()) || capturedAt.toISOString().slice(0, 19) !== timestamp.slice(0, 19)) {
+        return NextResponse.json({ error: "Invalid history cursor" }, { status: 400 });
+      }
+      cursor = { capturedAt: timestamp, id };
+    }
     const [result, plan] = await Promise.all([
-      listUserCapturedCodes({ userId: user.id, page, limit }),
+      listUserCapturedCodes({ userId: user.id, page, limit, cursor }),
       getUserPlan(user.id),
     ]);
     return NextResponse.json({
@@ -89,7 +102,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const user = await requireApiUser();
     const body: unknown = await request.json();
@@ -105,21 +118,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "One or more captures are invalid" }, { status: 400 });
     }
 
-    const [plan, currentCount, existingClientIds] = await Promise.all([
+    const [plan, currentCount, existing] = await Promise.all([
       getUserPlan(user.id),
       countUserCapturedCodes(user.id),
-      findExistingCapturedClientIds(user.id, parsed.map((capture) => capture.clientId)),
+      findExistingCapturedIds(user.id, parsed.map((capture) => capture.clientId)),
     ]);
+    const existingClientIds = new Set(existing.map(({ clientId }) => clientId));
     const newCaptures = parsed.filter((capture) => !existingClientIds.has(capture.clientId));
     const limit = plan.limits.maxSyncedCaptures;
     const remaining = limit === -1 ? newCaptures.length : Math.max(0, limit - currentCount);
     if (remaining === 0 && newCaptures.length > 0) {
-      return NextResponse.json({ error: "Cloud history limit reached", code: "LIMIT_REACHED", limit }, { status: 403 });
+      return NextResponse.json({ error: "Cloud history limit reached", code: "LIMIT_REACHED", limit, saved: existing }, { status: 403 });
     }
 
     const created = await createCapturedCodes(newCaptures.slice(0, remaining));
     return NextResponse.json({
       created,
+      saved: [...existing, ...created.map(({ id, clientId }) => ({ id, clientId }))],
       accepted: existingClientIds.size + created.length,
       existing: existingClientIds.size,
       limit,
@@ -133,7 +148,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function DELETE() {
+async function handleDELETE() {
   try {
     const user = await requireApiUser();
     const deleted = await clearUserCapturedCodes(user.id);
@@ -146,3 +161,7 @@ export async function DELETE() {
     return NextResponse.json({ error: "Failed to clear history" }, { status: 500 });
   }
 }
+
+export const GET = measureApi("GET", "/api/captured-codes", handleGET);
+export const POST = measureApi("POST", "/api/captured-codes", handlePOST);
+export const DELETE = measureApi("DELETE", "/api/captured-codes", handleDELETE);

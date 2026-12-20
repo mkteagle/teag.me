@@ -1,8 +1,9 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth-session";
 import { getUserPlan, checkQrCodeLimit, checkScanLimit } from "@/lib/plan-enforcement";
 
-export async function GET() {
+async function handleGET() {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -31,3 +32,5 @@ export async function GET() {
     return NextResponse.json({ error: "Failed to check plan" }, { status: 500 });
   }
 }
+
+export const GET = measureApi("GET", "/api/plan", handleGET);

@@ -1,27 +1,43 @@
 {
   "expo": {
-    "name": "QR Code by teag.me",
+    "name": "teag.me Scanner",
     "slug": "teagme-scanner",
     "scheme": "teagme-scanner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "me.teag.scanner",
-      "buildNumber": "4",
+      "appleTeamId": "L2T2KBN2GC",
+      "associatedDomains": ["applinks:teag.me"],
+      "buildNumber": "9",
       "infoPlist": {
+        "CFBundleDisplayName": "teag.me",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "me.teag.scanner",
+      "versionCode": 3,
       "adaptiveIcon": {
-        "backgroundColor": "#2b5acb",
+        "backgroundColor": "#FAF8F3",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "teag.me", "pathPrefix": "/r/" },
+            { "scheme": "https", "host": "teag.me", "pathPattern": "/......" }
+          ],
+          "category": ["DEFAULT", "BROWSABLE"]
+        }
+      ],
+      "blockedPermissions": ["android.permission.READ_MEDIA_VISUAL_USER_SELECTED"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,21 +46,29 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "QR Code by teag.me uses the camera to read QR codes you point it at.",
+          "cameraPermission": "teag.me uses the camera to read QR codes you point it at.",
+          "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "QR Code by teag.me reads a QR code from a photo you choose. The image is decoded on your device and never uploaded."
+          "photosPermission": "teag.me reads a QR code from a photo you choose. The image is decoded on your device and never uploaded.",
+          "microphonePermission": false
         }
       ],
       "expo-secure-store",
       "expo-web-browser",
       "expo-iap",
       "expo-sharing",
-      "expo-media-library"
+      [
+        "expo-media-library",
+        { "granularPermissions": [], "savePhotosPermission": "teag.me saves the QR codes you create to Photos." }
+      ],
+      "./plugins/with-android-scanner",
+      "./plugins/with-ios-scene",
+      "./plugins/with-scanner-controls"
     ]
   }
 }

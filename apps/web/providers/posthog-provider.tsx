@@ -6,17 +6,25 @@ import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { posthogKey } from "@/lib/posthog";
 
-const publicAndWorkspacePaths = new Set([
-  "/", "/scanner", "/scanner/privacy", "/scanner/terms", "/scanner/delete-account",
-  "/privacy", "/terms", "/auth/login", "/dashboard", "/generate", "/history",
-  "/settings", "/upgrade", "/docs", "/link-pages", "/admin/dashboard", "/not-found",
-]);
+import { analyticsPath } from "@/lib/analytics-path";
+import { onCLS, onINP, onLCP, type Metric } from "web-vitals";
 
-function analyticsPath(pathname: string) {
-  if (publicAndWorkspacePaths.has(pathname)) return pathname;
-  if (pathname.startsWith("/link-pages/")) return "/link-pages/[id]";
-  if (pathname.startsWith("/analytics/")) return "/analytics/[id]";
-  return "/other";
+let observing = false;
+function observeVitals() {
+  if (observing) return;
+  observing = true;
+  const route = analyticsPath(window.location.pathname);
+  const send = ({ name, value }: Metric) => {
+    if (posthog.has_opted_out_capturing()) return;
+    void fetch("/api/vitals", {
+      method: "POST", keepalive: true, credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ route, metric: name, value }),
+    }).catch(() => {});
+  };
+  onCLS(send);
+  onINP(send);
+  onLCP(send);
 }
 
 const appProperties = {
@@ -63,6 +71,8 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
         return { ...event, properties, $set: undefined, $set_once: undefined };
       },
     });
+
+    observeVitals();
 
     const trackMarketingClick = (event: MouseEvent) => {
       if (!(event.target instanceof Element)) return;

@@ -61,6 +61,7 @@ export function CodeList({ qrCodes, trendDays = 14, onArchive, onDelete, onEdit 
                 <Link href={details} className="group block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
                   <span className="block truncate text-base font-bold tracking-tight group-hover:underline sm:text-[1.35rem]">{destination}</span>
                   <span className="block truncate text-xs text-muted-foreground sm:text-sm" title={qr.redirectUrl}>{qr.redirectUrl}</span>
+                  {qr.expiresAt && <span className="block text-xs font-medium">Expires {new Date(qr.expiresAt).toLocaleString()}</span>}
                   <span className="sr-only">View scan analytics</span>
                 </Link>
               </td>

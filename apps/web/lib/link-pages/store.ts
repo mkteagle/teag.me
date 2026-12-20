@@ -1,3 +1,4 @@
+import { reportActivity } from "../server-analytics";
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { linkPageEvents, linkPages, users } from "@/lib/db/schema";
@@ -81,13 +82,15 @@ export async function recordLinkPageEvent(page: { id: string; userId: string }, 
   try {
     const values = { id: generateId(), pageId: page.id, type, blockTitle };
     if (type === "scan") {
-      await trackScanWithinQuota(page.userId, async (transaction, timestamp) => {
+      const recorded = await trackScanWithinQuota(page.userId, async (transaction, timestamp) => {
         await transaction.insert(linkPageEvents).values({ ...values, timestamp });
         return true;
       });
+      if (recorded) await reportActivity("public_link_page_scan");
       return;
     }
     await getDb().insert(linkPageEvents).values(values);
+    await reportActivity(type === "click" ? "public_link_page_click" : "public_link_page_view");
   } catch (error) {
     console.error("Failed to record link page activity", error);
   }

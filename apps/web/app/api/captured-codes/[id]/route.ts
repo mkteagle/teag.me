@@ -1,9 +1,10 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 
 import { requireApiUser } from "@/lib/auth-session";
 import { deleteUserCapturedCode } from "@/lib/db/queries";
 
-export async function DELETE(
+async function handleDELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -21,3 +22,5 @@ export async function DELETE(
     return NextResponse.json({ error: "Failed to delete history item" }, { status: 500 });
   }
 }
+
+export const DELETE = measureApi("DELETE", "/api/captured-codes/[id]", handleDELETE);

@@ -90,15 +90,17 @@ export async function deleteFromR2(keys: string[]): Promise<void> {
     throw new Error("Missing CLOUDFLARE_R2_BUCKET_NAME.");
   }
 
-  await getR2Client().send(
+  const result = await getR2Client().send(
     new DeleteObjectsCommand({
       Bucket: bucketName,
       Delete: {
         Objects: uniqueKeys.map((Key) => ({ Key })),
         Quiet: true,
       },
-    })
+    }),
+    { abortSignal: AbortSignal.timeout(8000) }
   );
+  if (result.Errors?.length) throw new Error("R2 did not delete all requested objects");
 }
 
 export function dataUrlToBuffer(dataUrl: string): Buffer {

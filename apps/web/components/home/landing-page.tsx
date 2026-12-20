@@ -4,10 +4,10 @@ import { ArrowRight, Check, Plus } from "lucide-react";
 import { toDataURL } from "qrcode";
 import { TeagMark, TeagWordmark } from "@/components/brand/teag-mark";
 import { Button } from "@/components/ui/button";
+import { getCurrentUser } from "@/lib/auth-session";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { ExampleScanTrend } from "./marketing-visuals";
 
-const createHref = "/auth/login?callbackURL=/generate";
 const workspaceNavLink = "inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-foreground sm:min-h-24 sm:text-base";
 
 const exampleCodes = [
@@ -23,8 +23,8 @@ const benefits = [
 ];
 
 const plans = [
-  { name: "Free", price: "$0", interval: "forever", features: ["10 active dynamic QR codes", "1 link page", `${PLAN_LIMITS.FREE.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`, `${PLAN_LIMITS.FREE.analyticsRetentionDays} days of analytics history`], action: "Start free", link: createHref, tracking: "start_free" },
-  { name: "Pro", price: "$2.99", interval: "per month", features: ["Unlimited active dynamic QR codes", "Unlimited link pages", "50,000 tracked scans per month", "Logo uploads and unlimited analytics history"], action: "View Pro", link: "/auth/login?callbackURL=/upgrade", tracking: "upgrade_pro" },
+  { name: "Free", price: "$0", interval: "forever", features: ["10 active dynamic QR codes", "1 link page", `${PLAN_LIMITS.FREE.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`, `${PLAN_LIMITS.FREE.analyticsRetentionDays} days of analytics history`], action: "Start free", link: "/generate", tracking: "start_free" },
+  { name: "Pro", price: "$2.99", interval: "per month", features: ["Unlimited active dynamic QR codes", "Unlimited link pages", "50,000 tracked scans per month", "Logo uploads and unlimited analytics history"], action: "View Pro", link: "/upgrade", tracking: "upgrade_pro" },
 ];
 
 async function ExampleWorkspace() {
@@ -80,7 +80,11 @@ async function ExampleWorkspace() {
   );
 }
 
-export function LandingPage() {
+export async function LandingPage() {
+  const signedIn = Boolean(await getCurrentUser());
+  const workspaceHref = (path: string) =>
+    signedIn ? path : `/auth/login?callbackURL=${path}`;
+
   return (
     <>
       <header className="border-b bg-background">
@@ -92,7 +96,11 @@ export function LandingPage() {
             <Link href="#pricing" className={workspaceNavLink}>Pricing</Link>
           </nav>
           <Button variant="outline" asChild className="justify-self-end sm:ml-auto">
-            <Link href="/auth/login" data-marketing-cta="sign_in_header">Sign in</Link>
+            {signedIn ? (
+              <Link href="/dashboard" data-marketing-cta="dashboard_header">Dashboard</Link>
+            ) : (
+              <Link href="/auth/login" data-marketing-cta="sign_in_header">Sign in</Link>
+            )}
           </Button>
         </div>
       </header>
@@ -108,7 +116,7 @@ export function LandingPage() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Button size="lg" asChild className="font-semibold sm:h-14 sm:min-w-48 sm:text-base">
-                <Link href={createHref} data-marketing-cta="create_hero"><Plus className="size-5" aria-hidden="true" /> Create QR</Link>
+                <Link href={workspaceHref("/generate")} data-marketing-cta="create_hero"><Plus className="size-5" aria-hidden="true" /> Create QR</Link>
               </Button>
               <Link href="/scanner" data-marketing-cta="scanner_hero" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
                 iPhone scanner <ArrowRight className="size-4" aria-hidden="true" />
@@ -138,7 +146,7 @@ export function LandingPage() {
                 <ul className="my-5 space-y-2 text-sm">
                   {plan.features.map((feature) => <li key={feature} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-accent" aria-hidden="true" /> {feature}</li>)}
                 </ul>
-                <Button variant={plan.name === "Free" ? "default" : "outline"} asChild><Link href={plan.link} data-marketing-cta={plan.tracking}>{plan.action}</Link></Button>
+                <Button variant={plan.name === "Free" ? "default" : "outline"} asChild><Link href={workspaceHref(plan.link)} data-marketing-cta={plan.tracking}>{plan.action}</Link></Button>
               </div>
             ))}
           </div>

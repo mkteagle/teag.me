@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 import { getStripe, getProPriceId } from "@/lib/stripe";
 import { getCurrentUser } from "@/lib/auth-session";
@@ -6,7 +7,7 @@ import { getDb } from "@/lib/db";
 import { subscriptions } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
-export async function POST() {
+async function handlePOST() {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -76,3 +77,5 @@ export async function POST() {
     );
   }
 }
+
+export const POST = measureApi("POST", "/api/stripe/checkout", handlePOST);

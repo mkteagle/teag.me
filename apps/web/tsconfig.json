@@ -37,6 +37,7 @@
     "node_modules",
     ".next",
     "dist",
-    ".vercel"
+    ".vercel",
+    "worker"
   ]
 }

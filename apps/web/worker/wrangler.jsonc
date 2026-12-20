@@ -1,0 +1,12 @@
+{
+  "name": "teag-qr-cleanup",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "hyperdrive": [{ "binding": "DB", "id": "6afca6cff5714b039bece7ea67fefee5" }],
+  "r2_buckets": [{ "binding": "QR_ASSETS", "bucket_name": "teagme" }]
+}

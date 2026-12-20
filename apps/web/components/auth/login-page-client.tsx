@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Activity, AlertTriangle, ExternalLink } from "lucide-react";
 import LoginButton from "@/components/auth/login-button";
 import { useDetectInAppBrowser } from "@/hooks/use-detect-in-app-browser";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/auth-client";
 
 type Provider = "google" | "github" | "apple";
 
@@ -17,20 +15,12 @@ export function LoginPageClient({
   providers: Provider[];
   callbackURL: string;
 }) {
-  const router = useRouter();
   const isInAppBrowser = useDetectInAppBrowser();
   const [mounted, setMounted] = useState(false);
-  const { data: session, isPending } = authClient.useSession();
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (!isPending && session?.user) {
-      router.replace(callbackURL);
-    }
-  }, [callbackURL, isPending, router, session]);
 
   const handleOpenBrowser = () => {
     window.location.href = window.location.href;

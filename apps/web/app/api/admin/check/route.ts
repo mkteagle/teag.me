@@ -1,8 +1,9 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth-session";
 import { isAdmin } from "@/lib/auth-utils";
 
-export async function GET(_request: NextRequest) {
+async function handleGET(_request: NextRequest) {
   try {
     const user = await requireApiUser();
     const adminStatus = await isAdmin(user.id);
@@ -12,3 +13,5 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json({ isAdmin: false });
   }
 }
+
+export const GET = measureApi("GET", "/api/admin/check", handleGET);

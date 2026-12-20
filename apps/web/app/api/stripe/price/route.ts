@@ -1,7 +1,8 @@
+import { measureApi } from "@/lib/api-performance";
 import { NextResponse } from "next/server";
 import { getProPriceId, getStripe } from "@/lib/stripe";
 
-export async function GET() {
+async function handleGET() {
   try {
     const price = await getStripe().prices.retrieve(getProPriceId());
 
@@ -20,3 +21,5 @@ export async function GET() {
     );
   }
 }
+
+export const GET = measureApi("GET", "/api/stripe/price", handleGET);

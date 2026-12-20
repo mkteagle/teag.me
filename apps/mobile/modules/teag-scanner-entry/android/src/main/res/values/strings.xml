@@ -1,0 +1,8 @@
+<resources>
+  <string name="teag_scan_shortcut">Scan QR code</string>
+  <string name="teag_locked_hint">Point at a QR code</string>
+  <string name="teag_locked_found">QR code detected</string>
+  <string name="teag_locked_unavailable">Open teag.me to enable the camera.</string>
+  <string name="teag_locked_open">Open scanner</string>
+  <string name="teag_locked_preview">Unlock to preview</string>
+</resources>

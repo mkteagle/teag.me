@@ -1,3 +1,4 @@
+import { measureApi } from "@/lib/api-performance";
 // app/api/track/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { generateId } from "@/lib/ids";
@@ -71,7 +72,7 @@ function determineSource(
   }
 }
 
-export async function GET(
+async function handleGET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -136,3 +137,5 @@ export async function GET(
     );
   }
 }
+
+export const GET = measureApi("GET", "/api/track/[id]", handleGET);

@@ -2,13 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  AppState,
+  BackHandler,
+  Image,
   Linking,
+  Platform,
   Pressable,
-  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import {
   CameraView,
@@ -21,99 +26,174 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { colors, MONO } from './lib/theme';
 import { parseScan, type Scan } from './lib/parseScan';
-import { LogoTile, PulsingDot, Wordmarks } from './components/branding';
-import { Reticle } from './components/Reticle';
+import { LogoTile, Wordmarks } from './components/branding';
+import { ScannerActions, ScannerHeader, ScannerViewfinder } from './components/scanner-surface';
 import { ResultSheet } from './components/ResultSheet';
+import { ChallengeScreen, initializeChallenge } from './components/Challenge';
 import { HistoryScreen } from './components/HistoryScreen';
 import { CreateScreen } from './components/CreateScreen';
 import { SafetyTeaser } from './components/SafetyTeaser';
 import { ShotHarness } from './components/ShotHarness';
 import { SHOT } from './shot';
-import { createHistoryEntry, loadHistory, saveHistory, type CaptureSource, type HistoryEntry } from './lib/history';
+import { createHistoryEntry, useScanHistory, type CaptureSource } from './lib/history';
 import { authClient, signInWithEmail, signInWithProvider, signUpWithEmail, type SocialProvider } from './lib/auth-client';
-import { clearCloudHistory, deleteCloudEntry, syncHistory, type SyncSummary } from './lib/history-sync';
-import { useStoreKitPro } from './lib/storekit';
+import { clearCloudHistory, deleteCloudEntry, loadHistoryPage, syncHistory, type HistoryPage, type SyncSummary } from './lib/history-sync';
+import { useProSubscription } from './lib/storekit';
 import { capture, identify, resetAnalytics } from './lib/analytics';
-import { resolveScan } from './lib/resolveScan';
+import { cameraWebFallback, getTeagMeQrId, isAndroidScannerLink, isCameraUniversalLink, openScanLink, resolveScan } from './lib/resolveScan';
+import { nativeScannerEntry } from './lib/scanner-entry';
 import type { GeneratedQr } from './lib/qr-generator';
 
-const ACCENT = colors.accent; // '#0F7BFF' — brand primary blue
+const ACCENT = colors.accent;
+const IDLE_SYNC: SyncSummary = { state: 'idle', total: 0, limit: 0, plan: 'FREE' };
 
 export default function App() {
   const session = authClient.useSession();
-  const storeKit = useStoreKitPro(session.data?.user?.id);
-  const [permission, requestPermission] = useCameraPermissions();
+  const userId = session.data?.user?.id;
+  const subscription = useProSubscription(userId);
+  const [permission, requestPermission, checkPermission] = useCameraPermissions();
+  const [appState, setAppState] = useState(AppState.currentState);
   const [scan, setScan] = useState<Scan | null>(null);
+  const [scanOpenUrl, setScanOpenUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [showTeaser, setShowTeaser] = useState(false);
   const [decoding, setDecoding] = useState(false);
   const [noQrFound, setNoQrFound] = useState(false);
+  const [showChallenge, setShowChallenge] = useState(false);
+  const [challengeRevision, setChallengeRevision] = useState(0);
+  useEffect(() => {
+    if (!SHOT && appState === 'active' && Platform.OS === 'android') {
+      void initializeChallenge().catch(() => capture('challenge_setup_failed'));
+    }
+  }, [appState]);
   const [showHistory, setShowHistory] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [openAccountOnHistory, setOpenAccountOnHistory] = useState(false);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [historyReady, setHistoryReady] = useState(false);
-  const [sync, setSync] = useState<SyncSummary>({ state: 'idle', total: 0, limit: 0, plan: 'FREE' });
-  const syncing = useRef(false);
+  const { entries: history, ready: historyReady, update: updateHistory } = useScanHistory(userId);
+  const [accountSync, setAccountSync] = useState<{
+    userId: string;
+    summary: SyncSummary;
+    nextPage: HistoryPage | null;
+    loadingPage?: boolean;
+  } | null>(null);
+  const currentSync = accountSync?.userId === userId ? accountSync : null;
+  const sync = currentSync?.summary ?? IDLE_SYNC;
+  const syncing = useRef(new Set<string>());
+  const scannerOpened = useRef(false);
+  const previewRevision = useRef(0);
+  const lastUniversalLink = useRef<{ id: string; time: number } | null>(null);
+  const initialLinkHandled = useRef(false);
   // Guards against the camera firing onBarcodeScanned dozens of times per second.
   const locked = useRef(false);
 
   useEffect(() => {
-    loadHistory().then((entries) => {
-      setHistory(entries);
-      setHistoryReady(true);
-      capture('scanner_opened', { saved_link_count: entries.length });
+    const subscription = AppState.addEventListener('change', (state) => {
+      setAppState(state);
+      if (state === 'active') void checkPermission().catch(() => {});
     });
-  }, []);
+    return () => subscription.remove();
+  }, [checkPermission]);
 
   useEffect(() => {
-    const userId = session.data?.user?.id;
+    if (session.isPending) return;
     if (userId) identify(userId);
     else resetAnalytics();
-  }, [session.data?.user?.id]);
-
-  const runSync = useCallback(async () => {
-    if (!session.data?.user || !historyReady || syncing.current) return;
-    syncing.current = true;
-    setSync((current) => ({ ...current, state: 'syncing' }));
-    try {
-      const result = await syncHistory(history);
-      setHistory(result.entries);
-      await saveHistory(result.entries);
-      setSync(result.summary);
-      capture('cloud_history_synced', {
-        state: result.summary.state,
-        total: result.summary.total,
-        plan: result.summary.plan,
-      });
-    } catch {
-      setSync((current) => ({ ...current, state: 'error' }));
-      capture('cloud_history_sync_failed');
-    } finally {
-      syncing.current = false;
-    }
-  }, [history, historyReady, session.data?.user]);
+  }, [userId, session.isPending]);
 
   useEffect(() => {
-    if (!session.data?.user || !historyReady) return;
-    void runSync();
-    // Sync again when a new local capture changes the count.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.data?.user?.id, historyReady, history.length]);
+    if (SHOT || scannerOpened.current || !historyReady || session.isPending) return;
+    scannerOpened.current = true;
+    capture('scanner_opened', { saved_link_count: history.length });
+  }, [history.length, historyReady, session.isPending]);
 
-  const presentScan = useCallback(async (scannedValue: Scan, source: CaptureSource) => {
-    const nextScan = await resolveScan(scannedValue);
+  const runSync = useCallback(async () => {
+    if (!userId || !historyReady || syncing.current.has(userId)) return;
+    syncing.current.add(userId);
+    setAccountSync((current) => ({
+      userId,
+      summary: { ...(current?.userId === userId ? current.summary : IDLE_SYNC), state: 'syncing' },
+      nextPage: current?.userId === userId ? current.nextPage : null,
+    }));
+    try {
+      await updateHistory(async (entries) => {
+        const result = await syncHistory(userId, entries);
+        setAccountSync((current) => current?.userId === userId
+          ? { userId, summary: result.summary, nextPage: result.nextPage } : current);
+        capture('cloud_history_synced', {
+          state: result.summary.state,
+          total: result.summary.total,
+          plan: result.summary.plan,
+        });
+        return result.entries;
+      });
+    } catch {
+      setAccountSync((current) => current?.userId === userId ? { ...current, summary: { ...current.summary, state: 'error' } } : current);
+      capture('cloud_history_sync_failed');
+    } finally {
+      syncing.current.delete(userId);
+    }
+  }, [historyReady, updateHistory, userId]);
+
+  useEffect(() => {
+    void runSync();
+  }, [runSync, subscription.isPro]);
+
+  const saveScan = useCallback((value: Scan, source: CaptureSource) => {
+    const entry = createHistoryEntry(value, source);
+    if (!entry) return;
+    void updateHistory((current) => [entry, ...current])
+      .then(runSync)
+      .catch(() => capture('history_save_failed'));
+  }, [runSync, updateHistory]);
+
+  const loadOlder = useCallback(async () => {
+    const next = currentSync?.nextPage;
+    if (!userId || !next || sync.state === 'error' || syncing.current.has(userId)) return;
+    syncing.current.add(userId);
+    setAccountSync((current) => current?.userId === userId ? { ...current, loadingPage: true } : current);
+    try {
+      await updateHistory(async (entries) => {
+        let result = await loadHistoryPage(userId, entries, next);
+        while (result.nextPage && result.entries.length === entries.length) {
+          result = await loadHistoryPage(userId, result.entries, result.nextPage);
+        }
+        setAccountSync((current) => current?.userId === userId
+          ? { ...current, nextPage: result.nextPage } : current);
+        return result.entries;
+      });
+    } catch {
+      setAccountSync((current) => current?.userId === userId
+        ? { ...current, summary: { ...current.summary, state: 'error' } } : current);
+    } finally {
+      syncing.current.delete(userId);
+      setAccountSync((current) => current?.userId === userId ? { ...current, loadingPage: false } : current);
+    }
+  }, [currentSync?.nextPage, sync.state, updateHistory, userId]);
+
+  const presentScan = useCallback(async (
+    scannedValue: Scan,
+    source: CaptureSource,
+    entryPoint?: 'iphone_camera' | 'android_app_link' | 'lock_screen',
+  ) => {
+    const revision = ++previewRevision.current;
+    const invocationId = entryPoint && getTeagMeQrId(scannedValue)
+      ? [Date.now().toString(36), Math.random().toString(36).slice(2).padEnd(10, '0'), Math.random().toString(36).slice(2).padEnd(10, '0')].join('-')
+      : undefined;
+    const nextScan = await resolveScan(scannedValue, invocationId);
+    if (previewRevision.current !== revision) return false;
     const resolvedTeagMeLink = nextScan.raw !== scannedValue.raw;
     setScan(nextScan);
-    capture('qr_code_scanned', { kind: nextScan.kind, source, resolved_teag_me_link: resolvedTeagMeLink });
-    const entry = createHistoryEntry(nextScan, source);
-    if (!entry) return;
-    setHistory((current) => {
-      const next = [entry, ...current];
-      void saveHistory(next);
-      return next;
+    setScanOpenUrl(invocationId && !resolvedTeagMeLink ? cameraWebFallback(scannedValue, invocationId) : null);
+    capture('qr_code_scanned', {
+      kind: nextScan.kind,
+      source,
+      resolved_teag_me_link: resolvedTeagMeLink,
+      ...(entryPoint ? { entry_point: entryPoint } : {}),
     });
-  }, []);
+    saveScan(nextScan, source);
+    return true;
+  }, [saveScan]);
 
   const handleScanned = useCallback((result: BarcodeScanningResult) => {
     if (locked.current) return;
@@ -121,72 +201,187 @@ export default function App() {
     void presentScan(parseScan(result.data), 'camera');
   }, [presentScan]);
 
-  const reset = useCallback(() => {
+  const resetScanner = useCallback(() => {
+    previewRevision.current++;
+    setPhotoUri(null);
     setScan(null);
+    setScanOpenUrl(null);
     setCopied(false);
     setNoQrFound(false);
+    setDecoding(false);
     locked.current = false;
   }, []);
+
+  const reset = useCallback(() => {
+    capture('scan_another_selected');
+    resetScanner();
+  }, [resetScanner]);
+
+  useEffect(() => {
+    if (SHOT || (Platform.OS !== 'ios' && Platform.OS !== 'android') || !historyReady) return;
+    let active = true;
+    let handledLiveLink = false;
+
+    function openScanner() {
+      resetScanner();
+      setShowChallenge(false);
+      setShowCreate(false);
+      setShowHistory(false);
+      setOpenAccountOnHistory(false);
+      setShowTeaser(false);
+    }
+
+    function showExternalScan(value: string, entryPoint: 'iphone_camera' | 'android_app_link' | 'lock_screen') {
+      openScanner();
+      locked.current = true;
+      void presentScan(parseScan(value), 'camera', entryPoint);
+    }
+
+    function handleUrl(url: string | null) {
+      if (!active || !url) return;
+      if (Platform.OS === 'android' && url === 'teagme-scanner://challenge') {
+        openScanner();
+        setChallengeRevision(value => value + 1);
+        setShowChallenge(true);
+        return;
+      }
+      if (url === 'teagme-scanner://scan') {
+        if (!handleNativeEntry()) openScanner();
+        return;
+      }
+      if (!isCameraUniversalLink(url)) {
+        if (Platform.OS === 'android' && isAndroidScannerLink(url)) void openScanLink(url).catch(() => {});
+        return;
+      }
+      const id = getTeagMeQrId(parseScan(url));
+      const time = Date.now();
+      if (!id || (lastUniversalLink.current?.id === id && time - lastUniversalLink.current.time < 2_000)) return;
+      lastUniversalLink.current = { id, time };
+      showExternalScan(url, Platform.OS === 'android' ? 'android_app_link' : 'iphone_camera');
+    }
+
+    function handleNativeEntry() {
+      const entry = nativeScannerEntry?.takePendingEntry();
+      if (!entry || !active) return false;
+      if (entry.kind === 'scan') showExternalScan(entry.value, 'lock_screen');
+      else openScanner();
+      return true;
+    }
+
+    const linking = Linking.addEventListener('url', ({ url }) => {
+      handledLiveLink = true;
+      handleUrl(url);
+    });
+    const native = Platform.OS === 'ios' ? nativeScannerEntry?.addListener('onScannerEntry', handleNativeEntry) : undefined;
+    const openedNative = Platform.OS === 'ios' && handleNativeEntry();
+    if (!initialLinkHandled.current) {
+      void Linking.getInitialURL().then((url) => {
+        if (!active) return;
+        initialLinkHandled.current = true;
+        if (!handledLiveLink && !openedNative) handleUrl(url);
+      }).catch(() => {});
+    }
+
+    return () => {
+      active = false;
+      linking.remove();
+      native?.remove();
+    };
+  }, [historyReady, presentScan, resetScanner]);
 
   // Decode a QR straight from a saved/screenshot image — no camera needed.
   // The OS barcode detector (Apple Vision on iOS, ML Kit on Android) reads it
   // on-device; nothing leaves the phone.
   const pickFromLibrary = useCallback(async () => {
+    if (locked.current) return;
+    locked.current = true;
+    let revision = previewRevision.current;
+    let foundCode = false;
     setNoQrFound(false);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
-    if (result.canceled || !result.assets?.length) return;
-    setDecoding(true);
+    capture('photo_scan_started');
     try {
-      const found = await scanFromURLAsync(result.assets[0].uri, ['qr']);
-      if (found.length > 0) {
-        locked.current = true;
-        await presentScan(parseScan(found[0].data), 'photo');
-      } else {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
+      if (revision !== previewRevision.current) return;
+      if (result.canceled || !result.assets?.length) {
+        capture('photo_scan_cancelled');
+        return;
+      }
+
+      setDecoding(true);
+      const { uri } = result.assets[0];
+      const found = await scanFromURLAsync(uri, ['qr']);
+      if (revision !== previewRevision.current) return;
+      if (!found[0]) {
         setNoQrFound(true);
         capture('photo_scan_no_qr');
+        return;
       }
+
+      const presenting = presentScan(parseScan(found[0].data), 'photo');
+      revision = previewRevision.current;
+      if (!await presenting || revision !== previewRevision.current) return;
+      setPhotoUri(uri);
+      foundCode = true;
     } catch {
-      setNoQrFound(true);
-      capture('photo_scan_failed');
+      if (revision === previewRevision.current) {
+        setNoQrFound(true);
+        capture('photo_scan_failed');
+      }
     } finally {
-      setDecoding(false);
+      if (revision === previewRevision.current) {
+        if (!foundCode) locked.current = false;
+        setDecoding(false);
+      }
     }
   }, [presentScan]);
 
-  const deleteHistoryEntry = useCallback(async (clientId: string) => {
-    const target = history.find((entry) => entry.clientId === clientId);
-    if (session.data?.user && target?.serverId) {
-      try {
-        await deleteCloudEntry(target.serverId);
-      } catch {
-        Alert.alert('Could not delete', 'You appear to be offline. The link was kept so your device and cloud history stay consistent.');
+  const enableCamera = useCallback(async () => {
+    capture('camera_permission_requested');
+    try {
+      if (permission?.canAskAgain === false) {
+        await Linking.openSettings();
         return;
       }
+      const result = await requestPermission();
+      capture('camera_permission_resolved', { granted: result.granted });
+    } catch {
+      capture('camera_permission_failed');
     }
-    setHistory((current) => {
-      const next = current.filter((entry) => entry.clientId !== clientId);
-      void saveHistory(next);
-      return next;
-    });
-  }, [history, session.data?.user]);
+  }, [permission?.canAskAgain, requestPermission]);
+
+  const deleteHistoryEntry = useCallback(async (clientId: string) => {
+    try {
+      await updateHistory(async (current) => {
+        const target = current.find((entry) => entry.clientId === clientId);
+        if (userId && target?.serverId) await deleteCloudEntry(userId, target.serverId);
+        return current.filter((entry) => entry.clientId !== clientId);
+      });
+      void runSync();
+      capture('history_link_deleted');
+    } catch {
+      Alert.alert('Could not delete', 'The link was kept. Please try again.');
+    }
+  }, [runSync, updateHistory, userId]);
 
   const clearHistory = useCallback(async () => {
-    if (session.data?.user) {
-      try {
-        await clearCloudHistory();
-      } catch {
-        Alert.alert('Could not clear history', 'You appear to be offline. Nothing was removed.');
-        return;
-      }
+    try {
+      await updateHistory(async () => {
+        if (userId) await clearCloudHistory(userId);
+        return [];
+      });
+      setAccountSync((current) => current && current.userId === userId
+        ? { ...current, nextPage: null, summary: { ...current.summary, state: 'synced', total: 0 } } : current);
+      capture('history_cleared');
+    } catch {
+      Alert.alert('Could not clear history', 'Please try again.');
     }
-    setHistory([]);
-    void saveHistory([]);
-  }, [session.data?.user]);
+  }, [updateHistory, userId]);
 
   const handleSignIn = useCallback(async (provider: SocialProvider) => {
+    capture('account_sign_in_started', { method: provider });
     const result = await signInWithProvider(provider);
     if (result.error) {
       capture('account_sign_in_failed', { method: provider });
@@ -197,6 +392,7 @@ export default function App() {
   }, []);
 
   const handleEmailAuth = useCallback(async (mode: 'sign-in' | 'sign-up', values: { name: string; email: string; password: string }) => {
+    capture(mode === 'sign-up' ? 'account_create_started' : 'account_sign_in_started', { method: 'email' });
     const result = mode === 'sign-up'
       ? await signUpWithEmail(values.name, values.email, values.password)
       : await signInWithEmail(values.email, values.password);
@@ -213,7 +409,7 @@ export default function App() {
     await authClient.signOut();
     capture('account_signed_out');
     resetAnalytics();
-    setSync({ state: 'idle', total: 0, limit: 0, plan: 'FREE' });
+    setAccountSync(null);
   }, []);
 
   const handleDeleteAccount = useCallback(async () => {
@@ -222,13 +418,12 @@ export default function App() {
       Alert.alert('Could not delete account', result.error.message || 'Please try again.');
       return false;
     }
-    setHistory([]);
-    await saveHistory([]);
-    setSync({ state: 'idle', total: 0, limit: 0, plan: 'FREE' });
+    await updateHistory(() => []).catch(() => capture('history_save_failed'));
+    setAccountSync(null);
     resetAnalytics();
     Alert.alert('Account deleted', 'Your teag.me account and synced data have been permanently deleted.');
     return true;
-  }, []);
+  }, [updateHistory]);
 
   const openAccount = useCallback(() => {
     capture('account_opened', { source: 'scanner_header' });
@@ -242,14 +437,8 @@ export default function App() {
   }, []);
 
   const handleCreated = useCallback((qr: GeneratedQr) => {
-    const entry = createHistoryEntry(parseScan(qr.encodedUrl), 'created');
-    if (!entry) return;
-    setHistory((current) => {
-      const next = [entry, ...current];
-      void saveHistory(next);
-      return next;
-    });
-  }, []);
+    saveScan(parseScan(qr.encodedUrl), 'created');
+  }, [saveScan]);
 
   const signInFromCreate = useCallback(() => {
     setShowCreate(false);
@@ -259,10 +448,12 @@ export default function App() {
 
   const open = useCallback(() => {
     if (scan?.kind === 'url') {
-      capture('scan_result_opened', { kind: 'url' });
-      Linking.openURL(scan.raw).catch(() => {});
+      void openScanLink(scanOpenUrl ?? scan.raw).then(
+        () => capture('scan_result_opened', { kind: 'url' }),
+        () => capture('scan_result_open_failed', { kind: 'url' }),
+      );
     }
-  }, [scan]);
+  }, [scan, scanOpenUrl]);
 
   const copy = useCallback(async () => {
     if (!scan) return;
@@ -272,9 +463,24 @@ export default function App() {
     setCopied(true);
   }, [scan]);
 
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (showChallenge) setShowChallenge(false);
+      else if (showCreate) setShowCreate(false);
+      else if (showHistory) closeHistory();
+      else if (showTeaser) setShowTeaser(false);
+      else if (scan) reset();
+      else return false;
+      return true;
+    });
+    return () => back.remove();
+  }, [closeHistory, reset, scan, showChallenge, showCreate, showHistory, showTeaser]);
+
   // Screenshot harness (no-op in production: SHOT is null). Placed after all
   // hooks so hook order stays stable when Fast Refresh swaps the flag.
-  if (SHOT) return <ShotHarness shot={SHOT} />;
+  if (SHOT) return <><ShotHarness shot={SHOT} onPhotos={pickFromLibrary} subscription={subscription} /><StatusBar style="dark" /></>;
+
+  if (showChallenge) return <><ChallengeScreen key={challengeRevision} onBack={() => setShowChallenge(false)} /><StatusBar style="dark" /></>;
 
   if (showCreate) {
     return (
@@ -285,7 +491,7 @@ export default function App() {
           onCreated={handleCreated}
           onClose={() => setShowCreate(false)}
         />
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
       </>
     );
   }
@@ -294,6 +500,7 @@ export default function App() {
     return (
       <>
         <HistoryScreen
+          onChallenge={() => setShowChallenge(true)}
           entries={history}
           onBack={closeHistory}
           openAccountOnMount={openAccountOnHistory}
@@ -306,9 +513,11 @@ export default function App() {
           onSignOut={handleSignOut}
           onDeleteAccount={handleDeleteAccount}
           onSync={runSync}
-          storeKit={storeKit}
+          onLoadOlder={currentSync?.nextPage ? loadOlder : undefined}
+          loadingOlder={currentSync?.loadingPage}
+          subscription={subscription}
         />
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
       </>
     );
   }
@@ -318,27 +527,27 @@ export default function App() {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={ACCENT} />
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
       </View>
     );
   }
 
   // --- Camera permission screen ---------------------------------------------
-  if (!permission.granted) {
+  if (!permission.granted && !scan) {
     return (
       <SafeAreaView style={styles.permScreen}>
-        <View style={styles.permBody}>
+        <ScrollView contentContainerStyle={styles.permBody}>
           <LogoTile size={72} />
           <View style={styles.permWordmark}>
-            <Wordmarks size={24} outlined />
+            <Wordmarks size={24} showMark={false} />
           </View>
           <Text style={styles.permLead}>Point your camera at any QR code.</Text>
-          <Text style={styles.permSub}>Nothing leaves your phone.</Text>
+          <Text style={styles.permSub}>QR images are decoded on your device.</Text>
           <Pressable
             style={({ pressed }) => [styles.enableBtn, pressed && styles.pressed]}
-            onPress={requestPermission}
+            onPress={enableCamera}
           >
-            <Text style={styles.enableBtnText}>Enable camera</Text>
+            <Text style={styles.enableBtnText}>{permission.canAskAgain ? 'Enable camera' : 'Open camera settings'}</Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.createBtnOutline, pressed && styles.pressed]}
@@ -355,96 +564,64 @@ export default function App() {
           {noQrFound && (
             <Text style={styles.noQrText}>No QR code found in that image.</Text>
           )}
+          <Pressable style={styles.photoBtnOutline} onPress={() => setShowHistory(true)}>
+            <Text style={styles.photoBtnOutlineText}>View history</Text>
+          </Pressable>
           <Text style={styles.permFootnote}>ON-DEVICE · NO ACCOUNT</Text>
-        </View>
+        </ScrollView>
         {decoding && <DecodingOverlay />}
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
       </SafeAreaView>
     );
   }
 
-  // --- Scanner + result states ----------------------------------------------
   return (
-    <View style={styles.flex}>
-      <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={scan || !historyReady ? undefined : handleScanned}
-      />
+    <SafeAreaView style={styles.flex}>
+      <ScannerHeader onPhotos={() => {
+        if (scan) reset();
+        void pickFromLibrary();
+      }} />
 
-      {/* Viewfinder overlay (only while actively scanning) */}
-      {!scan && !showTeaser && (
-        <SafeAreaView style={styles.overlay}>
-          <View style={styles.topBar}>
-            <View pointerEvents="none">
-              <Wordmarks size={17} />
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={session.data?.user ? 'Open account' : 'Sign in'}
-              hitSlop={10}
-              onPress={openAccount}
-              style={({ pressed }) => [styles.accountPill, pressed && styles.pressed]}
-            >
-              <View style={[styles.accountDot, session.data?.user && styles.accountDotSignedIn]} />
-              <Text style={styles.accountPillText}>{session.data?.user ? 'Account' : 'Sign in'}</Text>
+      <ScannerViewfinder>
+        {photoUri ? (
+          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} resizeMode="contain" accessible={false} />
+        ) : permission.granted && (Platform.OS !== 'android' || appState !== 'background') ? (
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={scan || !historyReady || showTeaser ? undefined : handleScanned}
+          />
+        ) : null}
+      </ScannerViewfinder>
+
+      {scan ? (
+        <ResultSheet scan={scan} copied={copied} onOpen={open} onCopy={copy} onScanAnother={reset} />
+      ) : (
+        <ScannerActions
+          hint={noQrFound ? 'No QR code found in that image.' : 'Point at a QR code'}
+          onCreate={() => {
+            capture('create_opened', { source: 'scanner' });
+            setShowCreate(true);
+          }}
+          onHistory={() => {
+            capture('history_opened', { saved_link_count: history.length });
+            setShowHistory(true);
+          }}
+          onAccount={openAccount}
+        >
+          {__DEV__ && (
+            <Pressable style={styles.devToggle} onPress={() => setShowTeaser(true)}>
+              <Text style={styles.devToggleText}>Preview safety check</Text>
             </Pressable>
-          </View>
-
-          <View style={styles.reticleWrap} pointerEvents="none">
-            <Reticle />
-          </View>
-
-          <View style={styles.bottomBar}>
-            <View style={styles.hintPill} pointerEvents="none">
-              <PulsingDot size={7} />
-              <Text style={styles.hintText}>Point at a QR code</Text>
-            </View>
-            {noQrFound && (
-              <Text style={styles.noQrText}>No QR code found in that image.</Text>
-            )}
-            <Pressable
-              style={({ pressed }) => [styles.photoPill, pressed && styles.pressed]}
-              onPress={pickFromLibrary}
-            >
-              <Text style={styles.photoPillText}>⤓  Scan from photo</Text>
-            </Pressable>
-            <View style={styles.navRow}>
-              <Pressable style={styles.createPill} onPress={() => { capture('create_opened', { source: 'scanner' }); setShowCreate(true); }}>
-                <Text style={styles.createPillText}>＋ Create</Text>
-              </Pressable>
-              <Pressable style={styles.historyPill} onPress={() => { capture('history_opened', { saved_link_count: history.length }); setShowHistory(true); }}>
-                <Text style={styles.historyPillText}>History{history.length > 0 ? `  ·  ${history.length}` : ''}</Text>
-              </Pressable>
-            </View>
-            {__DEV__ && (
-              <Pressable style={styles.devToggle} onPress={() => setShowTeaser(true)}>
-                <Text style={styles.devToggleText}>preview safety check</Text>
-              </Pressable>
-            )}
-          </View>
-        </SafeAreaView>
+          )}
+        </ScannerActions>
       )}
 
       {decoding && <DecodingOverlay />}
-
-      {/* Result sheet (URL / Wi-Fi / text) */}
-      {scan && (
-        <ResultSheet
-          scan={scan}
-          copied={copied}
-          onOpen={open}
-          onCopy={copy}
-          onScanAnother={reset}
-        />
-      )}
-
-      {/* Optional decorative safety-check teaser (dev preview only) */}
       {showTeaser && <SafetyTeaser onClose={() => setShowTeaser(false)} />}
-
-      <StatusBar style="light" />
-    </View>
+      <StatusBar style="dark" />
+    </SafeAreaView>
   );
 }
 
@@ -471,14 +648,15 @@ const styles = StyleSheet.create({
   // Permission screen
   permScreen: { flex: 1, backgroundColor: colors.phoneBody },
   permBody: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 34,
+    paddingVertical: 20,
   },
   permWordmark: { marginTop: 28, marginBottom: 22 },
   permLead: {
-    color: '#C4C9D2',
+    color: colors.ink,
     fontSize: 16,
     lineHeight: 25,
     fontWeight: '500',
@@ -503,7 +681,7 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 10 },
   },
-  enableBtnText: { color: colors.pureWhite, fontSize: 16, fontWeight: '600' },
+  enableBtnText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
   photoBtnOutline: {
     alignSelf: 'stretch',
     marginTop: 12,
@@ -511,20 +689,20 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
+    borderColor: colors.sheetBorder,
   },
-  photoBtnOutlineText: { color: colors.white, fontSize: 15, fontWeight: '600' },
+  photoBtnOutlineText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
   createBtnOutline: {
     alignSelf: 'stretch',
     marginTop: 12,
     paddingVertical: 15,
     borderRadius: 15,
     alignItems: 'center',
-    backgroundColor: 'rgba(15,123,255,0.12)',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(15,123,255,0.35)',
+    borderColor: colors.sheetBorder,
   },
-  createBtnOutlineText: { color: '#74B4FF', fontSize: 15, fontWeight: '700' },
+  createBtnOutlineText: { color: colors.accentInk, fontSize: 15, fontWeight: '700' },
   noQrText: {
     color: colors.orange,
     fontSize: 13,
@@ -540,75 +718,6 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
 
-  // Scanner overlay
-  overlay: { flex: 1, justifyContent: 'space-between' },
-  topBar: {
-    paddingTop: 18,
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  accountPill: {
-    minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: 'rgba(10,10,10,0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: 14,
-    borderRadius: 999,
-  },
-  accountDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.orange },
-  accountDotSignedIn: { backgroundColor: colors.accent },
-  accountPillText: { color: colors.white, fontSize: 13, fontWeight: '700' },
-  reticleWrap: { alignItems: 'center', justifyContent: 'center', flex: 1 },
-  bottomBar: { alignItems: 'center', paddingBottom: 32, gap: 14 },
-  hintPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(10,10,10,0.66)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 19,
-    paddingVertical: 11,
-    borderRadius: 999,
-  },
-  hintText: { color: colors.white, fontSize: 13, fontWeight: '500' },
-  photoPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: ACCENT,
-    paddingHorizontal: 22,
-    paddingVertical: 13,
-    borderRadius: 999,
-    shadowColor: ACCENT,
-    shadowOpacity: 0.34,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-  },
-  photoPillText: { color: colors.pureWhite, fontSize: 14.5, fontWeight: '600' },
-  historyPill: {
-    backgroundColor: 'rgba(10,10,10,0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  historyPillText: { color: colors.white, fontSize: 13, fontWeight: '600' },
-  navRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  createPill: {
-    backgroundColor: 'rgba(15,123,255,0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 999,
-  },
-  createPillText: { color: colors.pureWhite, fontSize: 13, fontWeight: '700' },
   decodingOverlay: {
     position: 'absolute',
     top: 0,
@@ -621,7 +730,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   decodingText: {
-    color: colors.white,
+    color: colors.pureWhite,
     fontSize: 15,
     fontWeight: '500',
   },
