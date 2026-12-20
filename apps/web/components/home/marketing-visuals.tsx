@@ -116,7 +116,7 @@ export function ExampleScanTrend({ values }: { values: number[] }) {
       aria-hidden="true"
     >
       <path d={area} fill="hsl(var(--primary) / 0.22)" />
-      <path d={line} fill="none" stroke="hsl(var(--accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={line} fill="none" stroke="hsl(var(--accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="[vector-effect:non-scaling-stroke]" />
     </svg>
   );
 }
