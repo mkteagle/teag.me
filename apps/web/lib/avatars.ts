@@ -29,3 +29,10 @@ export function signupAvatar(preference: unknown, providerPhoto?: string | null)
   const pool = choices ? choices.map(number => portraits[number - 1]) : portraits;
   return pool[Math.floor(Math.random() * pool.length)].path;
 }
+
+// Keep accounts without a saved photo consistent across sessions and devices.
+export function defaultPortrait(userId: string) {
+  let hash = 0;
+  for (const char of userId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return portraits[hash % portraits.length].path;
+}

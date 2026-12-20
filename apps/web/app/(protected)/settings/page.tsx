@@ -1,3 +1,4 @@
+import { defaultPortrait } from "@/lib/avatars";
 import { AvatarSettings } from "@/components/avatar-choices";
 import { eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth-session";
@@ -38,7 +39,7 @@ export default async function SettingsPage() {
       </div>
 
       <div className="max-w-2xl">
-        <AvatarSettings image={user.image} />
+        <AvatarSettings image={user.image} fallback={defaultPortrait(user.id)} />
         <PasskeyManager passkeys={rows as PasskeyRow[]} />
       </div>
     </div>

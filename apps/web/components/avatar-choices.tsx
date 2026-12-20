@@ -1,23 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { UserRound } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { portraits } from "@/lib/avatars";
 import { imageData } from "@/lib/image-data";
 import { Button } from "@/components/ui/button";
 
-type Photo = { image?: string | null };
+type Photo = { image?: string | null; fallback: string };
 
-export function AccountAvatar({ image }: Photo) {
+export function AccountAvatar({ image, fallback }: Photo) {
   const [failed, setFailed] = useState<string>();
   const usable = image && image !== failed && (/^https:\/\//i.test(image) ||
     /^data:image\/(webp|png|jpeg);base64,/.test(image) || /^\/avatars\/[a-z0-9-]+\.webp$/.test(image));
-  return usable ? (
-    <img src={image} alt="" referrerPolicy="no-referrer" onError={() => setFailed(image)}
+  return (
+    <img src={usable ? image : fallback} alt="" referrerPolicy="no-referrer"
+      onError={usable ? () => setFailed(image) : undefined}
       className="size-9 rounded-full object-cover" />
-  ) : (
-    <span className="grid size-9 place-items-center rounded-full bg-muted"><UserRound aria-hidden="true" className="size-5" /></span>
   );
 }
 
@@ -50,17 +48,17 @@ export function AvatarChoices({ onSelect, selected, disabled }: {
   </div>;
 }
 
-export function AvatarSettings({ image }: Photo) {
+export function AvatarSettings({ image, fallback }: Photo) {
   const [photo, setPhoto] = useState(image ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return <section className="mb-10 space-y-5" aria-labelledby="avatar-heading">
     <div className="flex items-center gap-3">
-      <AccountAvatar image={photo} />
+      <AccountAvatar image={photo} fallback={fallback} />
       <h2 id="avatar-heading" className="text-xl font-semibold">Account avatar</h2>
     </div>
     <p className="text-sm text-muted-foreground">Choose a portrait or upload a photo for your account menu. Your public link pages keep their own avatars.</p>
-    <AvatarChoices selected={photo} disabled={busy} onSelect={async (path) => {
+    <AvatarChoices selected={photo ?? fallback} disabled={busy} onSelect={async (path) => {
       setPhoto(path);
       setError("");
     }} />

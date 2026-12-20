@@ -10,7 +10,7 @@ import { logout } from "@/lib/auth-client";
 import { capture } from "@/lib/posthog";
 import { cn } from "@/lib/utils";
 
-export function WorkspaceHeader({ showAdmin, image }: { showAdmin: boolean; image?: string | null }) {
+export function WorkspaceHeader({ showAdmin, image, fallback }: { showAdmin: boolean; fallback: string; image?: string | null }) {
   const pathname = usePathname();
   const codes = pathname === "/dashboard" || pathname === "/generate" || pathname.startsWith("/analytics/");
   const linkPages = pathname === "/link-pages" || pathname.startsWith("/link-pages/");
@@ -31,7 +31,7 @@ export function WorkspaceHeader({ showAdmin, image }: { showAdmin: boolean; imag
           <DisclosureMenu
             label="Account menu"
             triggerClassName="gap-2 px-1.5 hover:bg-muted"
-            trigger={<><AccountAvatar image={image} /><ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" /></>}
+            trigger={<><AccountAvatar image={image} fallback={fallback} /><ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" /></>}
           >
             <Link href="/settings" className={disclosureItemClass}>Settings</Link>
             <Link href="/upgrade" className={disclosureItemClass}>Manage plan</Link>
