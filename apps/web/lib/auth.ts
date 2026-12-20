@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { signupAvatar } from "./avatars";
+import { APIError, getOAuthState } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { passkey } from "@better-auth/passkey";
@@ -93,6 +94,16 @@ export const auth = betterAuth({
       ? ["exp://*", "exp://**", "http://localhost:*", "http://127.0.0.1:*"]
       : []),
   ],
+  databaseHooks: {
+    user: {
+      create: {
+        async before(user, context) {
+          const state = context ? await getOAuthState() : null;
+          return { data: { ...user, image: signupAvatar(state?.portraitPreference, user.image) } };
+        },
+      },
+    },
+  },
   plugins: [
     expo(),
     passkey({

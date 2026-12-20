@@ -57,13 +57,13 @@ export function LoginPageClient({
 
   return (
     <div
-      className="fixed inset-0 flex min-h-screen items-center justify-center p-4"
+      className="fixed inset-0 flex items-start justify-center overflow-y-auto p-4"
       style={{
         opacity: mounted ? 1 : 0,
         transition: "opacity 0.4s ease",
       }}
     >
-      <div className="relative w-full max-w-md rounded-[28px] border border-black/10 bg-[hsl(var(--card))] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.08)] md:p-10">
+      <div className="relative my-auto w-full max-w-md rounded-[28px] border border-black/10 bg-[hsl(var(--card))] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.08)] md:p-10">
         <div className="mb-8 flex justify-center">
           <div className="rounded-3xl bg-primary/10 p-5 text-accent">
             <Activity className="h-10 w-10" strokeWidth={2.25} />

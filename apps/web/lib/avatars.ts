@@ -20,3 +20,12 @@ export const portraits = descriptions.map((description, index) => {
     path: `/avatars/portrait-${number}.webp`,
   };
 });
+
+export function signupAvatar(preference: unknown, providerPhoto?: string | null) {
+  const women = [1, 3, 5, 7, 9, 11];
+  const men = [2, 4, 6, 8, 10, 12];
+  const choices = preference === "woman" ? women : preference === "man" ? men : null;
+  if (!choices && providerPhoto) return providerPhoto;
+  const pool = choices ? choices.map(number => portraits[number - 1]) : portraits;
+  return pool[Math.floor(Math.random() * pool.length)].path;
+}

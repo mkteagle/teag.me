@@ -27,6 +27,7 @@ export default function LoginButton({
   providers: Provider[];
   callbackURL?: string;
 }) {
+  const [portraitPreference, setPortraitPreference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
@@ -64,6 +65,7 @@ export default function LoginButton({
       const result = await authClient.signIn.social({
         provider,
         callbackURL,
+        additionalData: portraitPreference ? { portraitPreference } : undefined,
       });
       if (result.error) capture("account_sign_in_failed", { method: provider });
     } catch (loginError) {
@@ -92,6 +94,16 @@ export default function LoginButton({
 
   return (
     <div className="space-y-4">
+      <label className="block space-y-1 text-sm font-medium">
+        <span>Avatar for new accounts</span>
+        <select className="block h-11 w-full rounded-lg border bg-background px-3 text-foreground"
+          disabled={loadingProvider !== null || passkeyLoading}
+          value={portraitPreference} onChange={(event) => setPortraitPreference(event.target.value)}>
+          <option value="">Profile photo or random portrait</option>
+          <option value="woman">Portrait of a woman</option>
+          <option value="man">Portrait of a man</option>
+        </select>
+      </label>
       {providers.map((provider) => (
         <Button
           key={provider}
