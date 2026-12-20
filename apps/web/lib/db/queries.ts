@@ -138,6 +138,11 @@ export async function getAnalyticsForQrCode(id: string, userId: string, since: D
       country: scans.country,
       city: scans.city,
       region: scans.region,
+      type: scans.type,
+      source: scans.source,
+      medium: scans.medium,
+      device: scans.device,
+      browser: scans.browser,
       userAgent: scans.userAgent,
       ip: scans.ip,
     })

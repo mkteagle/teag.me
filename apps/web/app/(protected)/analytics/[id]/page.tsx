@@ -8,12 +8,11 @@ import { LocationMap } from "@/components/analytics/location-map";
 import { LineChart } from "@/components/analytics/line-chart";
 import { Button } from "@/components/ui/button";
 import { capture } from "@/lib/posthog";
-import { Location, Analytics } from "@/types/analytics";
+import type { Analytics } from "@/types/analytics";
 
 export default function AnalyticsPage() {
   const params = useParams();
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
-  const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +83,7 @@ export default function AnalyticsPage() {
     );
   }
 
+  const { locations } = analytics;
   const hasLimitedHistory = analytics.retentionDays > 0;
 
   return (

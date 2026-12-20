@@ -1,3 +1,4 @@
+import { scanClient } from "@/lib/utils/scan-client";
 import { decodeCity, processLocationData } from "@/lib/utils/location";
 import { measureApi } from "@/lib/api-performance";
 import { NextRequest, NextResponse } from "next/server";
@@ -24,7 +25,11 @@ async function handleGET(
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
     }
 
-    const scans = analytics.scans.map(scan => ({ ...scan, city: decodeCity(scan.city) }));
+    const scans = analytics.scans.map(scan => ({
+      ...scan,
+      ...scanClient(scan),
+      city: decodeCity(scan.city),
+    }));
     return NextResponse.json({
       ...analytics,
       scans,
