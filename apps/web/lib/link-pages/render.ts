@@ -1,8 +1,16 @@
-import { blockDestination, blockIsVisible, isLinkPageImage, rabbitsSongSlug, type LinkBlock, type LinkPageContent, type RowStyle } from "./model";
+import { blockDestination, blockIsVisible, isLinkPageImage, linkPageShareImage, rabbitsSongSlug, type LinkBlock, type LinkPageContent, type RowStyle } from "./model";
 
 import { songPlayerScript } from "./song-player";
 
-export const pageContentPolicy = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; media-src 'self' https:; base-uri 'none'; form-action 'none'";
+function linkPageFaviconUrl(content: LinkPageContent, canonical?: string) {
+  return canonical && isLinkPageImage(content.favicon ?? "") ? `${canonical}/favicon` : "";
+}
+
+export function linkPageContentPolicy(content: LinkPageContent, canonical?: string, scriptPolicy = "script-src 'none'") {
+  const faviconUrl = linkPageFaviconUrl(content, canonical);
+  const imageSources = faviconUrl ? `data: ${faviconUrl}` : "data:";
+  return `default-src 'none'; ${scriptPolicy}; style-src 'unsafe-inline'; img-src ${imageSources}; media-src 'self' https:; base-uri 'none'; form-action 'none'`;
+}
 
 function escape(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -115,17 +123,21 @@ export function renderLinkPage(content: LinkPageContent, slug: string, canonical
         return renderBlock(block, basePath, showThumbnail, content.rowStyle ?? "plain", songScripts?.grants.get(block.id));
       }).join("")}</section>`;
   };
+  const shareImage = canonical && linkPageShareImage(content) ? `${escape(canonical)}/image` : "";
+  const faviconUrl = linkPageFaviconUrl(content, canonical);
   const featured = section("featured", "");
   const latest = content.showLatest ? section("latest", content.latestHeading, content.newestFirst) : "";
   const pinned = content.showPinned ? section("pinned", content.pinnedHeading) : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="${songScripts ? pageContentPolicy.replace("script-src 'none'", songScripts.policy) : pageContentPolicy}">
+    <meta http-equiv="Content-Security-Policy" content="${escape(linkPageContentPolicy(content, canonical, songScripts?.policy))}">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="referrer" content="no-referrer"><title>${escape(name)}</title>
+    ${faviconUrl ? `<link rel="icon" href="${escape(faviconUrl)}">` : ""}
     ${canonical ? `<link rel="canonical" href="${escape(canonical)}">
     <meta property="og:type" content="website"><meta property="og:url" content="${escape(canonical)}">
     <meta property="og:title" content="${escape(name)}">
-    ${content.cover || content.avatar ? `<meta property="og:image" content="${escape(canonical)}/image">` : ""}` : ""}
+    ${shareImage ? `<meta property="og:image" content="${shareImage}">
+    <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${shareImage}">` : ""}` : ""}
     <meta name="description" content="${escape(content.bio)}"><meta property="og:description" content="${escape(content.bio)}">
     <style>${layout}</style><style>${isolatedCss(content.css)}</style></head>
     <body style="${escape(style)}"><main id="link-page"><div id="cover">${image(content.cover, "link-page__cover-image")}</div>

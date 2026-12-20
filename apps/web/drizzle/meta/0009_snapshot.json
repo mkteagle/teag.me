@@ -1,6 +1,6 @@
 {
-  "id": "b913756c-9b8e-4c32-8ee6-d4b66378f4c9",
-  "prevId": "8e5501f4-5aee-4153-9bb7-fd3a199df612",
+  "id": "8e5501f4-5aee-4153-9bb7-fd3a199df612",
+  "prevId": "2898a8c0-2bf4-4e18-bdb1-e3a003d965c0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -314,6 +314,24 @@
         },
         "blockTitle": {
           "name": "blockTitle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1427,18 +1445,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "approvedUserId": {
-          "name": "approvedUserId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "proUntil": {
-          "name": "proUntil",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "committedAt": {
           "name": "committedAt",
           "type": "timestamp with time zone",
@@ -1450,15 +1456,7 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "TesterSignup_approvedUserId_unique": {
-          "name": "TesterSignup_approvedUserId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "approvedUserId"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

@@ -40,36 +40,43 @@
     {
       "idx": 5,
       "version": "7",
-      "when": 1797572090891,
-      "tag": "0005_play_store_entitlements",
+      "when": 1795619086698,
+      "tag": "0005_link_page_click_location",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "7",
-      "when": 1797622251328,
+      "when": 1797622655887,
       "tag": "0006_qr_expiration",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "7",
-      "when": 1797734454307,
-      "tag": "0007_performance_samples",
+      "when": 1797622655888,
+      "tag": "0007_play_store_entitlements",
       "breakpoints": true
     },
     {
       "idx": 8,
       "version": "7",
-      "when": 1797754596527,
-      "tag": "0008_tester_signups",
+      "when": 1797734454307,
+      "tag": "0008_performance_samples",
       "breakpoints": true
     },
     {
       "idx": 9,
       "version": "7",
+      "when": 1797754596527,
+      "tag": "0009_tester_signups",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
       "when": 1797776108672,
-      "tag": "0009_tester_access",
+      "tag": "0010_tester_access",
       "breakpoints": true
     }
   ]

@@ -7,7 +7,7 @@ From `apps/mobile`, build an internal APK with `eas build --platform android --p
 ## Play Console and server setup
 
 1. Configure package `me.teag.scanner` with Play App Signing and upload a build to an internal testing track. Create the subscription `me.teag.scanner.pro.monthly` with an active, auto-renewing monthly base plan named `monthly`. Add your test Google accounts as license testers.
-2. Deploy the web app with migration `0005_play_store_entitlements`. Set `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to the JSON credentials for the service account authorized to access orders and manage subscriptions in Play Console. Enable the Google Play Android Developer API for that service account's project.
+2. Deploy the web app with migration `0007_play_store_entitlements`. Set `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to the JSON credentials for the service account authorized to access orders and manage subscriptions in Play Console. Enable the Google Play Android Developer API for that service account's project.
 3. Enable Real-time Developer Notifications in Play Console for this app. Connect its topic to an authenticated Pub/Sub push subscription targeting `https://teag.me/api/play-store/notifications`. Set `GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT` to the push identity's email and `GOOGLE_PLAY_RTDN_AUDIENCE` to its configured audience. Use the notification URL as the audience unless the push subscription specifies another value.
 4. Set `GOOGLE_PLAY_TEST_USER_ID` to the teag.me account ID authorized for Play license-test purchases. Set `ANDROID_APP_LINK_SHA256` to the SHA-256 fingerprint from Play Console's **App signing key certificate**. Multiple fingerprints are comma-separated. The website serves these at `https://teag.me/.well-known/assetlinks.json`.
 

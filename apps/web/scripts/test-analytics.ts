@@ -25,7 +25,7 @@ test("only committed activity is mirrored and delivery failure preserves measure
   const sql = globalThis.__teagmeSql__!;
   try {
     await sql`DROP TABLE "PerformanceSample"`;
-    await sql.unsafe(await readFile("drizzle/0007_performance_samples.sql", "utf8"));
+    await sql.unsafe(await readFile("drizzle/0008_performance_samples.sql", "utf8"));
     await sql`INSERT INTO "User" (id,email) VALUES ('private-owner','test@example.org')`;
     await sql`INSERT INTO "QRCode" (id,"userId","redirectUrl",base64,"routingUrl")
       VALUES ('private-code','private-owner','private-url','','')`;
@@ -35,7 +35,7 @@ test("only committed activity is mirrored and delivery failure preserves measure
     await createTrackedScan("private-owner", scan);
     await createTrackedScan("private-owner", { ...scan, id: "b", type: "click" });
     const page = { id: "private-page", userId: "private-owner" };
-    for (const type of ["view", "click", "scan"] as const) await recordLinkPageEvent(page, type, "private-title");
+    for (const type of ["view", "click", "scan"] as const) await recordLinkPageEvent(page, type, { blockTitle: "private-title" });
     await sql`UPDATE "MonthlyScanUsage" SET "scanCount" = 9999999`;
     await recordLinkPageEvent(page, "scan");
     await createTrackedScan("private-owner", { ...scan, id: "c" });

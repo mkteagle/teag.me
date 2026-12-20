@@ -1,6 +1,6 @@
 import { after } from "next/server";
-import { blockDestination, blockIsVisible, isLinkPageImage, isPageSlug, rabbitsSongSlug } from "@/lib/link-pages/model";
-import { pageContentPolicy, renderLinkPage } from "@/lib/link-pages/render";
+import { blockDestination, blockIsVisible, isLinkPageImage, isPageSlug, linkPageShareImage, rabbitsSongSlug } from "@/lib/link-pages/model";
+import { linkPageContentPolicy, renderLinkPage } from "@/lib/link-pages/render";
 import { captureSongPlay, issueSongPlayGrant, songScriptPolicy, streamRabbitsSong, verifySongPlayGrant } from "@/lib/link-pages/song-stream";
 import { publicLinkPage, recordLinkPageEvent } from "@/lib/link-pages/store";
 
@@ -8,13 +8,32 @@ function missing() {
   return new Response("Link page not found.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
+function clickLocation(headers: Headers) {
+  if (headers.get("dnt") === "1" || headers.get("sec-gpc") === "1") return {};
+
+  let city: string | null = null;
+  try {
+    const decoded = decodeURIComponent(headers.get("x-vercel-ip-city") ?? "").trim();
+    if (decoded && !/[\x00-\x1f\x7f]/.test(decoded)) city = decoded;
+  } catch {
+    // An invalid location header should never prevent the click from being recorded.
+  }
+
+  return {
+    city,
+    region: headers.get("x-vercel-ip-country-region"),
+    country: headers.get("x-vercel-ip-country"),
+  };
+}
+
 export async function GET(request: Request, context: { params: Promise<{ slug: string; path?: string[] }> }) {
   const { slug, path = [] } = await context.params;
   const scan = path.length === 2 && path[0] === "qr";
   const socialImage = path.length === 1 && path[0] === "image";
+  const favicon = path.length === 1 && path[0] === "favicon";
   const click = path.length === 2 && path[0] === "go";
   const streaming = path.length === 2 && path[0] === "stream";
-  if (!isPageSlug(slug) || (path.length && !scan && !click && !socialImage && !streaming)) return missing();
+  if (!isPageSlug(slug) || (path.length && !scan && !click && !socialImage && !favicon && !streaming)) return missing();
 
   const page = await publicLinkPage(slug);
   if (!page || (scan && path[1] !== page.id)) return missing();
@@ -26,8 +45,8 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     return track ? streamRabbitsSong(request, track) : missing();
   }
 
-  if (socialImage) {
-    const image = page.content.cover || page.content.avatar;
+  if (socialImage || favicon) {
+    const image = favicon ? page.content.favicon ?? "" : linkPageShareImage(page.content);
     if (!isLinkPageImage(image)) return missing();
     const [mime, encoded] = image.slice(5).split(";base64,");
     return new Response(Uint8Array.from(Buffer.from(encoded, "base64")), {
@@ -46,7 +65,10 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     const block = page.content.blocks.find((block) => block.id === path[1]);
     const destination = block && blockIsVisible(page.content, block) && blockDestination(block);
     if (!block || !destination) return missing();
-    if (track) after(() => recordLinkPageEvent(page, "click", block.title || destination.hostname));
+    if (track) {
+      const details = { blockTitle: block.title || destination.hostname, ...clickLocation(request.headers) };
+      after(() => recordLinkPageEvent(page, "click", details));
+    }
     return new Response(null, {
       status: 302,
       headers: { Location: destination.href, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
@@ -62,10 +84,11 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     if (grant) grants.set(block.id, grant);
   }));
   const songScripts = songs.length ? { policy: songScriptPolicy(request.url), grants } : undefined;
-  const policy = songScripts ? pageContentPolicy.replace("script-src 'none'", songScripts.policy) : pageContentPolicy;
+  const canonical = `https://teag.me/u/${slug}`;
+  const policy = linkPageContentPolicy(page.content, canonical, songScripts?.policy);
   // WebKit needs the sandbox scripting flag for native audio controls.
   // CSP permits only the exact player script when songs are present.
-  return new Response(renderLinkPage(page.content, slug, `https://teag.me/u/${slug}`, songScripts), {
+  return new Response(renderLinkPage(page.content, slug, canonical, songScripts), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy": policy + "; frame-ancestors 'none'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",

@@ -9,13 +9,14 @@ export type ActivityItem = {
   action: string;
   title: string;
   detail?: string | null;
+  location?: string;
   href: string;
   timestamp: Date;
 };
 
 const eventNames = { view: "Page viewed", click: "Link opened", scan: "Page QR scanned", publish: "Page published" };
 
-export async function getWorkspaceActivity(userId: string, since: Date | null, filter: "all" | ActivityItem["source"]) {
+export async function getWorkspaceActivity(userId: string, since: Date | null, filter: "all" | ActivityItem["source"], pageId?: string) {
   const db = getDb();
   const codeRows = filter === "link-pages" ? [] : db.select({
     id: scans.id, timestamp: scans.timestamp, type: scans.type,
@@ -27,9 +28,11 @@ export async function getWorkspaceActivity(userId: string, since: Date | null, f
   const linkRows = filter === "codes" ? [] : db.select({
     id: linkPageEvents.id, timestamp: linkPageEvents.timestamp, type: linkPageEvents.type,
     pageId: linkPages.id, slug: linkPages.slug, blockTitle: linkPageEvents.blockTitle,
+    city: linkPageEvents.city, region: linkPageEvents.region, country: linkPageEvents.country,
     title: sql<string>`${linkPages.published} ->> 'name'`,
   }).from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id))
-    .where(and(eq(linkPages.userId, userId), since ? gte(linkPageEvents.timestamp, since) : undefined))
+    .where(and(eq(linkPages.userId, userId), since ? gte(linkPageEvents.timestamp, since) : undefined,
+      pageId ? eq(linkPages.id, pageId) : undefined))
     .orderBy(desc(linkPageEvents.timestamp)).limit(50);
 
   const [codes, pages] = await Promise.all([codeRows, linkRows]);
@@ -41,6 +44,7 @@ export async function getWorkspaceActivity(userId: string, since: Date | null, f
     ...pages.map((page) => ({
       id: page.id, source: "link-pages" as const, timestamp: page.timestamp, action: eventNames[page.type],
       title: page.title || page.slug, detail: page.blockTitle, href: `/link-pages/${page.pageId}`,
+      location: [page.city, page.region, page.country].filter(Boolean).join(", "),
     })),
   ];
   return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()).slice(0, 50);

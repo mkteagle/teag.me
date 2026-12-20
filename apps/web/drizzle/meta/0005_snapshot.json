@@ -1,5 +1,5 @@
 {
-  "id": "0339e9d6-eaec-4a6e-8c51-831c037f2ddb",
+  "id": "8983b38e-78a9-453b-a5e7-20066dcd8d8b",
   "prevId": "75586fdf-6917-4c05-b94a-588656939cc2",
   "version": "7",
   "dialect": "postgresql",
@@ -318,6 +318,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "region": {
+          "name": "region",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "timestamp": {
           "name": "timestamp",
           "type": "timestamp with time zone",
@@ -632,85 +650,6 @@
         "passkey_userId_User_id_fk": {
           "name": "passkey_userId_User_id_fk",
           "tableFrom": "passkey",
-          "tableTo": "User",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.play_store_entitlement": {
-      "name": "play_store_entitlement",
-      "schema": "",
-      "columns": {
-        "tokenHash": {
-          "name": "tokenHash",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "userId": {
-          "name": "userId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expiresAt": {
-          "name": "expiresAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "testPurchase": {
-          "name": "testPurchase",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "verifiedAt": {
-          "name": "verifiedAt",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "play_store_entitlement_user_idx": {
-          "name": "play_store_entitlement_user_idx",
-          "columns": [
-            {
-              "expression": "userId",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "play_store_entitlement_userId_User_id_fk": {
-          "name": "play_store_entitlement_userId_User_id_fk",
-          "tableFrom": "play_store_entitlement",
           "tableTo": "User",
           "columnsFrom": [
             "userId"
