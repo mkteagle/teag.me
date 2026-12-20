@@ -224,7 +224,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-4xl font-extrabold tracking-[-0.055em] sm:text-[3.45rem] sm:leading-none">Your codes</h1>
           <p className="mt-2 text-sm text-muted-foreground sm:mt-3 sm:text-base" aria-live="polite">
-            {loading ? "Loading codes…" : `${pagination.totalCount.toLocaleString()} ${activeTab === "archived" ? "archived " : ""}${pagination.totalCount === 1 ? "code" : "codes"} · ${totalScans.toLocaleString()} scans${scanHistoryDays ? ` in the last ${scanHistoryDays} days` : ""}${pagination.totalPages > pagination.page ? " in loaded codes" : ""}`}
+            {failed && !qrCodes.length ? "Code count unavailable" : loading ? "Loading codes…" : `${pagination.totalCount.toLocaleString()} ${activeTab === "archived" ? "archived " : ""}${pagination.totalCount === 1 ? "code" : "codes"} · ${totalScans.toLocaleString()} scans${scanHistoryDays ? ` in the last ${scanHistoryDays} days` : ""}${pagination.totalPages > pagination.page ? " in loaded codes" : ""}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -267,6 +267,8 @@ export default function DashboardPage() {
       <div id="code-list" role="tabpanel" aria-labelledby={`${activeTab}-codes`}>
         {loading && pagination.page === 1 ? <TableLoading /> : qrCodes.length > 0 ? (
           <CodeList qrCodes={qrCodes} trendDays={scanHistoryDays ?? undefined} onDelete={handleDeleteClick} onArchive={handleArchive} onEdit={handleEditClick} />
+        ) : failed ? (
+          <p role="alert" className="border-t pt-12 text-center">We couldn’t load your codes. Please try again.</p>
         ) : (
           <div className="border-t py-12 text-center">
             <h2 className="text-lg font-semibold">{activeTab === "archived" ? "No archived codes" : "No codes yet"}</h2>
