@@ -142,6 +142,14 @@ export default function AnalyticsPage() {
 
       {/* Scan History */}
       <InteractionHistory interactions={analytics.scans} />
+      {analytics.automated?.length > 0 && (
+        <details className="space-y-3">
+          <summary className="cursor-pointer font-semibold">
+            Bots and link previews ({analytics.automated.length}) · excluded from totals
+          </summary>
+          <InteractionHistory interactions={analytics.automated} automated />
+        </details>
+      )}
     </div>
   );
 }

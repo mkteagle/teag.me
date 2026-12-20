@@ -25,13 +25,15 @@ async function handleGET(
       return NextResponse.json({ error: "QR code not found" }, { status: 404 });
     }
 
-    const scans = analytics.scans.map(scan => ({
+    const events = analytics.scans.map(scan => ({
       ...scan,
       ...scanClient(scan),
       city: decodeCity(scan.city),
     }));
+    const scans = events.filter(event => !event.automated);
     return NextResponse.json({
       ...analytics,
+      automated: events.filter(event => event.automated),
       scans,
       locations: processLocationData(scans),
       plan: userPlan.plan,

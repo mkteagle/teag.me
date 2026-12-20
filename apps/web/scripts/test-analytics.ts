@@ -1,3 +1,5 @@
+import { getWorkspaceAnalytics } from "../lib/activity-analytics";
+import { getAnalyticsForQrCode, listUserQrCodes } from "../lib/db/queries";
 import { clickDetails } from "../lib/link-pages/click-details";
 import { getWorkspaceActivity } from "../lib/link-pages/activity";
 import assert from "node:assert/strict";
@@ -71,6 +73,27 @@ test("only committed activity is mirrored and delivery failure preserves measure
     assert.equal((await sql`SELECT * FROM "Scan"`).length, 2);
     assert.equal((await sql`SELECT * FROM "LinkPageEvent"`).length, 3);
     assert.equal((await sql`SELECT * FROM "PerformanceSample"`).length, 2);
+    // Simulate records saved before device parsing and before link pages stored agents.
+    await sql`INSERT INTO "Scan" (id,"qrCodeId",ip,"userAgent",type) VALUES
+      ('preview','private-code','','facebookexternalhit/1.1','click'),
+      ('social','private-code','','Mozilla/5.0 [FBAN/FBIOS]','click')`;
+    await sql`INSERT INTO "LinkPageEvent" (id,"pageId",type,"userAgent") VALUES
+      ('crawler','private-page','click','Mozilla/5.0 (compatible; Googlebot/2.1)'),
+      ('legacy','private-page','click',null)`;
+    const dates = { days: 2, now: new Date(Date.now() + 1000), since: new Date(Date.now() - 86400000) };
+    const report = await getWorkspaceAnalytics(page.userId, dates, "all");
+    assert.equal(report.automated, 2);
+    assert.equal(report.totals.codeOpens, 2);
+    assert.equal(report.totals.pageClicks, 2);
+    assert.deepEqual(report.ranked.map(item => item.total), [4, 3]);
+    assert.equal((await getWorkspaceAnalytics(page.userId, dates, "link-pages", page.id)).automated, 1);
+    const activity = await getWorkspaceActivity(page.userId, null, "all");
+    assert.equal(activity.length, 7);
+    assert.ok(!activity.some(item => ["preview", "crawler"].includes(item.id)));
+    const analytics = await getAnalyticsForQrCode("private-code", page.userId, null);
+    assert.deepEqual(analytics?.scans.filter(row => row.automated).map(row => row.id), ["preview"]);
+    const list = await listUserQrCodes({ userId: page.userId, archived: false, page: 1, limit: 10, scansSince: null });
+    assert.equal(list.qrCodes[0].scans.length, 3);
   } finally {
     await sql.end();
   }

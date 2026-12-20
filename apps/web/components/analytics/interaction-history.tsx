@@ -71,14 +71,16 @@ function getSourceBadgeColor(source: string | undefined) {
 
 export function InteractionHistory({
   interactions,
+  automated = false,
 }: {
+  automated?: boolean;
   interactions: InteractionProps[];
 }) {
   return (
     <Card className="hover-lift glassmorphism">
       <CardHeader>
         <CardTitle className="text-2xl font-bold text-accent">
-          Detailed Interaction History
+          {automated ? "Automated requests" : "Detailed Interaction History"}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -113,7 +115,7 @@ export function InteractionHistory({
                 <div className="flex items-center gap-2">
                   {getTypeIcon(interaction.type)}
                   <span className="text-sm">
-                    {interaction.type === "scan" ? "QR Scan" : "Link Click"}
+                    {automated ? "Automated request" : interaction.type === "scan" ? "QR Scan" : "Link Click"}
                   </span>
                 </div>
                 {interaction.source && (
@@ -177,7 +179,7 @@ export function InteractionHistory({
                     <div className="flex items-center gap-2">
                       {getTypeIcon(interaction.type)}
                       <span>
-                        {interaction.type === "scan" ? "QR Scan" : "Link Click"}
+                        {automated ? "Automated request" : interaction.type === "scan" ? "QR Scan" : "Link Click"}
                       </span>
                     </div>
                   </TableCell>

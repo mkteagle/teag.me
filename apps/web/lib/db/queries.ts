@@ -11,6 +11,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { automatedCode, regularCode } from "./automated-traffic";
 import { getDb } from "./index";
 import { pathDigest, unexpired } from "../qr-expiration";
 import { retiredQrPaths, capturedCodes, qrCodes, scans, users } from "./schema";
@@ -141,6 +142,7 @@ export async function getAnalyticsForQrCode(id: string, userId: string, since: D
       type: scans.type,
       source: scans.source,
       medium: scans.medium,
+      automated: automatedCode,
       device: scans.device,
       browser: scans.browser,
       userAgent: scans.userAgent,
@@ -168,7 +170,7 @@ export async function getOwnedQrCodeAnalytics(id: string, userId: string, since:
   const qrScans = await getDb()
     .select()
     .from(scans)
-    .where(and(eq(scans.qrCodeId, id), since ? gte(scans.timestamp, since) : undefined))
+    .where(and(regularCode, eq(scans.qrCodeId, id), since ? gte(scans.timestamp, since) : undefined))
     .orderBy(desc(scans.timestamp));
 
   return {
@@ -229,7 +231,7 @@ export async function listUserQrCodes(options: {
             country: scans.country,
           })
           .from(scans)
-          .where(and(inArray(scans.qrCodeId, qrCodeIds), scansSince ? gte(scans.timestamp, scansSince) : undefined))
+          .where(and(regularCode, inArray(scans.qrCodeId, qrCodeIds), scansSince ? gte(scans.timestamp, scansSince) : undefined))
           .orderBy(desc(scans.timestamp));
 
   const scansByQrCode = groupScans(scanRows);
@@ -294,7 +296,7 @@ export async function listAdminQrCodes(options: {
             region: scans.region,
           })
           .from(scans)
-          .where(inArray(scans.qrCodeId, qrCodeIds))
+          .where(and(regularCode, inArray(scans.qrCodeId, qrCodeIds)))
           .orderBy(desc(scans.timestamp));
 
   const scansByQrCode = groupScans(scanRows);

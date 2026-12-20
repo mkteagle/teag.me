@@ -29,6 +29,7 @@ export interface Analytics {
   redirectUrl: string;
   createdAt: string;
   scans: Scan[];
+  automated: Scan[];
   locations: Location[];
   retentionDays: number;
 }

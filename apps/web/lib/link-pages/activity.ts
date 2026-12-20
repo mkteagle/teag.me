@@ -1,3 +1,4 @@
+import { regularCode, regularPage } from "../db/automated-traffic";
 import { scanClient } from "@/lib/utils/scan-client";
 import { unexpired } from "@/lib/qr-expiration";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
@@ -25,7 +26,7 @@ export async function getWorkspaceActivity(userId: string, since: Date | null, f
     id: scans.id, timestamp: scans.timestamp, type: scans.type,
     codeId: qrCodes.id, title: qrCodes.ogTitle, destination: qrCodes.redirectUrl,
   }).from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id))
-    .where(and(unexpired, eq(qrCodes.userId, userId), since ? gte(scans.timestamp, since) : undefined))
+    .where(and(regularCode, unexpired, eq(qrCodes.userId, userId), since ? gte(scans.timestamp, since) : undefined))
     .orderBy(desc(scans.timestamp)).limit(50);
 
   const linkRows = filter === "codes" ? [] : db.select({
@@ -35,7 +36,7 @@ export async function getWorkspaceActivity(userId: string, since: Date | null, f
     city: linkPageEvents.city, region: linkPageEvents.region, country: linkPageEvents.country,
     title: sql<string>`${linkPages.published} ->> 'name'`,
   }).from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id))
-    .where(and(eq(linkPages.userId, userId), since ? gte(linkPageEvents.timestamp, since) : undefined,
+    .where(and(regularPage, eq(linkPages.userId, userId), since ? gte(linkPageEvents.timestamp, since) : undefined,
       pageId ? eq(linkPages.id, pageId) : undefined))
     .orderBy(desc(linkPageEvents.timestamp)).limit(50);
 

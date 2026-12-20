@@ -1,3 +1,4 @@
+import { automatedCode, automatedPage, regularCode, regularPage } from "./db/automated-traffic";
 import { unexpired } from "@/lib/qr-expiration";
 import { and, count, desc, eq, gte, lte, ne, sql, type AnyColumn } from "drizzle-orm";
 import { getDb } from "@/lib/db";
@@ -31,20 +32,26 @@ export async function getWorkspaceAnalytics(
   const pageScope = and(eq(linkPages.userId, userId), gte(linkPageEvents.timestamp, dates.since), lte(linkPageEvents.timestamp, dates.now),
     ne(linkPageEvents.type, "publish"), pageId ? eq(linkPages.id, pageId) : undefined);
   const codeDays = filter === "link-pages" ? [] : db.select({ day: codeDay, type: scans.type, total: count() })
-    .from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id)).where(codeScope).groupBy(codeDay, scans.type);
+    .from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id)).where(and(codeScope, regularCode)).groupBy(codeDay, scans.type);
   const pageDays = filter === "codes" ? [] : db.select({ day: pageDay, type: linkPageEvents.type, total: count() })
-    .from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id)).where(pageScope)
+    .from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id)).where(and(pageScope, regularPage))
     .groupBy(pageDay, linkPageEvents.type);
   const topCodes = filter === "link-pages" ? [] : db.select({
     id: qrCodes.id, title: qrCodes.ogTitle, destination: qrCodes.redirectUrl, total: count(),
-  }).from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id)).where(codeScope)
+  }).from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id)).where(and(codeScope, regularCode))
     .groupBy(qrCodes.id).orderBy(desc(count()), qrCodes.id).limit(5);
   const topPages = filter === "codes" || pageId ? [] : db.select({
     id: linkPages.id, slug: linkPages.slug, title: sql<string | null>`${linkPages.published} ->> 'name'`, total: count(),
-  }).from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id)).where(pageScope)
+  }).from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id)).where(and(pageScope, regularPage))
     .groupBy(linkPages.id).orderBy(desc(count()), linkPages.id).limit(5);
 
-  const [codes, pages, rankedCodes, rankedPages] = await Promise.all([codeDays, pageDays, topCodes, topPages]);
+  const codeBots = filter === "link-pages" ? [] : db.select({ total: count() })
+    .from(scans).innerJoin(qrCodes, eq(scans.qrCodeId, qrCodes.id)).where(and(codeScope, automatedCode));
+  const pageBots = filter === "codes" ? [] : db.select({ total: count() })
+    .from(linkPageEvents).innerJoin(linkPages, eq(linkPageEvents.pageId, linkPages.id)).where(and(pageScope, automatedPage));
+  const [codes, pages, rankedCodes, rankedPages, [codeBot], [pageBot]] =
+    await Promise.all([codeDays, pageDays, topCodes, topPages, codeBots, pageBots]);
+  const automated = (codeBot?.total ?? 0) + (pageBot?.total ?? 0);
   const today = Math.floor(dates.now.getTime() / dayMs) * dayMs;
   const days = new Map<string, ActivityCounts & { date: string }>(Array.from({ length: dates.days }, (_, index) => {
     const date = new Date(today - (dates.days - 1 - index) * dayMs).toISOString().slice(0, 10);
@@ -75,5 +82,5 @@ export async function getWorkspaceAnalytics(
     })),
   ].sort((a, b) => b.total - a.total).slice(0, 5);
 
-  return { daily: Array.from(days.values()), ranked, totals };
+  return { daily: Array.from(days.values()), ranked, totals, automated };
 }

@@ -79,6 +79,11 @@ export default async function HistoryPage({ searchParams }: {
           </nav>
         )}
         <ActivityDashboard analytics={analytics} filter={selected} isSinglePage={Boolean(linkPage)} />
+        {analytics.automated > 0 && (
+          <p className="text-sm text-muted-foreground">
+            Bots and link previews · {analytics.automated.toLocaleString()} automated requests excluded from activity for this period.
+          </p>
+        )}
         <section aria-labelledby="recent-activity" className="space-y-3 pt-2">
           <h2 id="recent-activity" className="text-xl font-bold">Recent activity</h2>
           {activity.length > 0 ? <ul className="divide-y rounded-2xl border">
