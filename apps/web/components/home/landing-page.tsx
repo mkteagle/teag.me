@@ -1,3 +1,4 @@
+import { PublicAd } from "@/components/public-ad";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Plus } from "lucide-react";
@@ -23,8 +24,8 @@ const benefits = [
 ];
 
 const plans = [
-  { name: "Free", price: "$0", interval: "forever", features: ["10 active dynamic QR codes", "1 link page", `${PLAN_LIMITS.FREE.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`, `${PLAN_LIMITS.FREE.analyticsRetentionDays} days of analytics history`], action: "Start free", link: "/generate", tracking: "start_free" },
-  { name: "Pro", price: "$2.99", interval: "per month", features: ["Unlimited active dynamic QR codes", "Unlimited link pages", "50,000 tracked scans per month", "Logo uploads and unlimited analytics history"], action: "View Pro", link: "/upgrade", tracking: "upgrade_pro" },
+  { name: "Free", price: "$0", interval: "forever", features: ["10 active dynamic QR codes", "1 link page", `${PLAN_LIMITS.FREE.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`, `${PLAN_LIMITS.FREE.analyticsRetentionDays} days of analytics history`, "Ad-supported access"], action: "Start free", link: "/generate", tracking: "start_free" },
+  { name: "Pro", price: "$2.99", interval: "per month", features: ["Unlimited active dynamic QR codes", "Unlimited link pages", "50,000 tracked scans per month", "Logo uploads and unlimited analytics history", "Ad-free browsing when signed in"], action: "View Pro", link: "/upgrade", tracking: "upgrade_pro" },
 ];
 
 async function ExampleWorkspace() {
@@ -81,7 +82,8 @@ async function ExampleWorkspace() {
 }
 
 export async function LandingPage() {
-  const signedIn = Boolean(await getCurrentUser());
+  const user = await getCurrentUser();
+  const signedIn = Boolean(user);
   const workspaceHref = (path: string) =>
     signedIn ? path : `/auth/login?callbackURL=${path}`;
 
@@ -135,6 +137,8 @@ export async function LandingPage() {
             </div>
           ))}
         </section>
+
+        <PublicAd userId={user?.id} />
 
         <section id="pricing" className="scroll-mt-6 py-12 sm:py-16">
           <h2 className="mb-6 text-3xl font-extrabold tracking-[-0.045em] sm:text-4xl">Pricing</h2>

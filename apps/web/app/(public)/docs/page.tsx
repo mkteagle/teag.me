@@ -1,3 +1,5 @@
+import { PublicAd } from "@/components/public-ad";
+import { getCurrentUser } from "@/lib/auth-session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TeagWordmark } from "@/components/brand/teag-mark";
@@ -10,7 +12,8 @@ export const metadata: Metadata = {
   description: "Create QR codes, publish a link page, and customize it with CSS.",
 };
 
-export default function DocsPage() {
+export default async function DocsPage() {
+  const user = await getCurrentUser();
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b">
@@ -45,6 +48,7 @@ export default function DocsPage() {
             <p className="mt-2 text-sm text-muted-foreground">See code scans, link page visits, and clicks in one timeline. Free includes seven days of analytics and 500 tracked scans each month.</p>
           </section>
         </div>
+        <PublicAd userId={user?.id} />
         <section id="custom-css" className="scroll-mt-4 space-y-4">
           <h2 className="text-3xl font-extrabold tracking-tight">Customize a link page with CSS</h2>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">

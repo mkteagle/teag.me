@@ -11,6 +11,7 @@ import { ExpirationField, expirationISO } from "@/components/qr-codes/expiration
 import { LogoUpload } from "@/components/qr-codes/LogoUpload";
 import { LogoSizeSlider } from "@/components/qr-codes/LogoSizeSlider";
 import { UpgradeWall } from "@/components/upgrade-wall";
+import { HouseAd } from "@/components/house-ad";
 import { usePlan } from "@/lib/hooks/use-plan";
 import { capture } from "@/lib/posthog";
 
@@ -163,6 +164,8 @@ export default function GeneratePage() {
           </div>
         </section>
       )}
+
+      {plan?.plan === "FREE" && <HouseAd />}
 
       <UpgradeWall
         open={upgradeReason !== null}

@@ -214,6 +214,7 @@ export default function PrivacyPage() {
                 <div>
                   <h3 className="text-lg font-bold text-foreground mb-2">Types of Cookies We Use:</h3>
                   <ul className="list-disc pl-6 space-y-2">
+                    <li><strong>Advertising cookies.</strong> Google AdSense may use cookies, IP addresses and browser information to serve and measure ads on our homepage and documentation for visitors and Free accounts. Google and its partners may personalize ads based on visits to this and other sites, subject to your choices. Learn <a className="underline" href="https://policies.google.com/technologies/partner-sites">how Google uses data</a> or <a className="underline" href="https://myadcenter.google.com/">manage ad personalization</a>.</li>
                     <li><strong>Essential Cookies:</strong> Required for the Service to function properly (authentication, security)</li>
                     <li><strong>Analytics Cookies:</strong> Help us understand how users interact with the Service</li>
                     <li><strong>Preference Cookies:</strong> Remember your settings and preferences</li>

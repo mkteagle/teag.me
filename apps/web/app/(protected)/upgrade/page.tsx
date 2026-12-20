@@ -13,6 +13,7 @@ const freeFeatures = [
   `${PLAN_LIMITS.FREE.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`,
   `${PLAN_LIMITS.FREE.analyticsRetentionDays} days of analytics history`,
   "Basic scan, country, and device insights",
+  "Ad-supported access",
 ];
 
 const proFeatures = [
@@ -21,6 +22,7 @@ const proFeatures = [
   `${PLAN_LIMITS.PRO.maxScansPerMonth.toLocaleString("en-US")} tracked scans per month`,
   "Unlimited analytics history",
   "Custom QR code logos",
+  "Ad-free browsing when signed in",
 ];
 
 export default function UpgradePage() {

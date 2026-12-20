@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ExtendedQRCode } from "@/components/qr-codes/types";
 import { EditQRDialog } from "@/components/qr-codes/edit-qr-code";
 import { UpgradeWall } from "@/components/upgrade-wall";
+import { HouseAd } from "@/components/house-ad";
 import { usePlan } from "@/lib/hooks/use-plan";
 import { PLAN_LIMITS } from "@/lib/plans";
 import { capture } from "@/lib/posthog";
@@ -256,6 +257,8 @@ export default function DashboardPage() {
           </Button>
         </section>
       )}
+
+      {planData?.plan === "FREE" && <HouseAd />}
 
       <Tabs value={activeTab} onValueChange={changeTab}>
         <TabsList aria-label="Code status" className="mb-3 h-auto gap-2 bg-transparent p-0">
