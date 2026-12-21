@@ -1,7 +1,7 @@
 const publicAndWorkspacePaths = new Set([
   "/", "/test", "/test/closed", "/scanner", "/scanner/privacy", "/scanner/terms", "/scanner/delete-account",
   "/privacy", "/terms", "/auth/login", "/dashboard", "/generate", "/history",
-  "/settings", "/upgrade", "/docs", "/link-pages", "/admin/dashboard", "/not-found",
+  "/settings", "/upgrade", "/docs", "/guides/menu-qr-code", "/link-pages", "/admin/dashboard", "/not-found",
 ]);
 
 export function analyticsPath(pathname: string) {

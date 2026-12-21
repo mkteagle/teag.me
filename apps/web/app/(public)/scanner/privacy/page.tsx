@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalSection, LegalShell } from "@/components/scanner/legal-shell";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://teag.me/scanner/privacy" },
   title: "Privacy Policy | QR Code by teag.me",
   description: "Scan anonymously on-device or optionally sign in to sync URL-only history.",
   openGraph: {
@@ -33,7 +34,7 @@ export default function ScannerPrivacyPage() {
 
       <LegalSection title="Camera and photos">
         <p>
-          The app uses your camera to detect QR codes and can decode a photo you select. Both operations happen on your device. The app does not record video or upload camera frames or selected images.
+          The app uses your camera to detect QR codes and can decode a photo you select. Both operations happen on your device. The app does not record video or upload camera frames or photos selected for scanning. If you save an avatar, we store it with your account. Photos you publish on link pages are public.
         </p>
       </LegalSection>
 

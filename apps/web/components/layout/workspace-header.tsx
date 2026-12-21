@@ -1,4 +1,5 @@
 "use client";
+import { OwnerNotifications } from "./owner-notifications";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,7 +28,8 @@ export function WorkspaceHeader({ showAdmin, image, fallback }: { showAdmin: boo
           <Link href="/link-pages" aria-current={linkPages ? "page" : undefined} className={cn(navLink, linkPages ? selected : "text-muted-foreground hover:text-foreground")}>Link pages</Link>
           <Link href="/history" aria-current={activity ? "page" : undefined} className={cn(navLink, activity ? selected : "text-muted-foreground hover:text-foreground")}>Activity</Link>
         </nav>
-        <div className="justify-self-end sm:ml-auto">
+        <div className="flex items-center gap-2 justify-self-end sm:ml-auto">
+          {showAdmin && <OwnerNotifications />}
           <DisclosureMenu
             label="Account menu"
             triggerClassName="gap-2 px-1.5 hover:bg-muted"

@@ -37,7 +37,7 @@ ios:
   bundle_id: me.teag.scanner
   app_id: "6784932487"                  # ASC numeric app id (App Store Connect record created)
   scheme: teagmeScanner
-  project_path: ios/teagmeScanner.xcworkspace
+  project_path: ios/teagmeScanner.xcodeproj
   release_group: teag.me Scanner Internal
   build_settings:
     DEVELOPMENT_TEAM: L2T2KBN2GC

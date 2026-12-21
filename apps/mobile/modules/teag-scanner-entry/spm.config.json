@@ -1,0 +1,36 @@
+{
+  "products": [
+    {
+      "name": "TeagScannerEntry",
+      "podName": "TeagScannerEntry",
+      "platforms": [
+        "iOS(\"16.4\")"
+      ],
+      "externalDependencies": [
+        "ReactNativeDependencies",
+        "React",
+        "Hermes",
+        "expo-modules-core/ExpoModulesCore"
+      ],
+      "swiftLanguageVersions": [
+        "5"
+      ],
+      "targets": [
+        {
+          "type": "swift",
+          "name": "TeagScannerEntry",
+          "dependencies": [
+            "Hermes",
+            "React",
+            "ReactNativeDependencies",
+            "expo-modules-core/ExpoModulesCore"
+          ],
+          "linkedFrameworks": [
+            "Foundation",
+            "UIKit"
+          ]
+        }
+      ]
+    }
+  ]
+}

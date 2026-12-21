@@ -3,6 +3,7 @@ import { LegalSection, LegalShell } from "@/components/scanner/legal-shell";
 import { DeleteAccountClient } from "./delete-account-client";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://teag.me/scanner/delete-account" },
   title: "Delete Account | QR Code by teag.me",
   description: "Permanently delete your QR Code by teag.me account and synced data.",
   openGraph: {

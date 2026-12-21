@@ -5,7 +5,7 @@ export async function getQrLinkMetadata(id: string): Promise<Metadata> {
   const qrCode = await findQrCodeById(id);
 
   if (!qrCode) {
-    return { title: "Not Found - teag.me" };
+    return { title: "Page not found | teag.me", robots: { index: false, follow: false } };
   }
 
   let hostname = qrCode.redirectUrl;

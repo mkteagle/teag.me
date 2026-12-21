@@ -1,16 +1,17 @@
 import { PublicAd } from "@/components/public-ad";
 import { getCurrentUser } from "@/lib/auth-session";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import Link from "next/link";
 import { TeagWordmark } from "@/components/brand/teag-mark";
 import { Footer } from "@/components/layout/footer";
 import { CssPlayground } from "@/components/link-pages/css-playground";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = {
-  title: "Teag.me docs",
-  description: "Create QR codes, publish a link page, and customize it with CSS.",
-};
+export const metadata = publicMetadata(
+  "/docs",
+  "How to edit dynamic QR codes and publish link pages | teag.me",
+  "Change a printed QR code’s destination, create a link page, review scan activity and customize your page with CSS.",
+);
 
 export default async function DocsPage() {
   const user = await getCurrentUser();
@@ -24,7 +25,7 @@ export default async function DocsPage() {
       </header>
       <main className="full-bleed flex-1 space-y-11 py-9 sm:py-12">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-[-0.055em] sm:text-5xl">Teag.me docs</h1>
+          <h1 className="text-4xl font-extrabold tracking-[-0.055em] sm:text-5xl">QR codes and link pages</h1>
           <p className="mt-3 text-muted-foreground">Create codes, share links, and see what people open.</p>
           <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm font-semibold">
             <a href="#codes" className="underline underline-offset-4">QR codes</a>
@@ -36,16 +37,20 @@ export default async function DocsPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <section id="codes" className="scroll-mt-4 rounded-2xl border p-5">
             <h2 className="text-lg font-bold">QR codes</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Open Codes and create a QR code for your URL. A dynamic code lets you change the destination after sharing it.</p>
+            <p className="mt-2 text-sm text-muted-foreground">A dynamic code points to an editable short link. A static code that contains a URL directly always encodes that same address.</p>
+            <p className="mt-3 text-sm">To change a dynamic code after printing, open its actions in your workspace. Choose <strong>Edit QR code</strong>, change <strong>Destination URL</strong> and select <strong>Update QR Code</strong>. Scan the original print to check the result.</p>
+            <p className="mt-3 text-sm"><Link className="underline" href="/guides/menu-qr-code">Follow a menu example</Link> or <Link className="underline" href="/auth/login?callbackURL=/generate" data-marketing-cta="create_docs">create a QR code</Link>.</p>
           </section>
           <section id="link-pages" className="scroll-mt-4 rounded-2xl border p-5">
             <h2 className="text-lg font-bold">Link pages</h2>
             <p className="mt-2 text-sm text-muted-foreground">Create a page, add a profile and blocks, then publish. Use Quick add to share a new link. Open the editor to download or share the page’s QR code.</p>
-            <p className="mt-2 text-sm font-medium">Free includes one link page. Pro includes unlimited link pages.</p>
+            <p className="mt-2 text-sm font-medium">For example, publish a profile with links to your store, booking calendar and newsletter. Free includes one link page. Pro includes unlimited link pages.</p>
+            <p className="mt-3 text-sm"><Link className="underline" href="/auth/login?callbackURL=/link-pages" data-marketing-cta="link_pages_docs">Open link pages</Link></p>
           </section>
           <section id="activity" className="scroll-mt-4 rounded-2xl border p-5">
             <h2 className="text-lg font-bold">Activity</h2>
             <p className="mt-2 text-sm text-muted-foreground">See code scans, link page visits, and clicks in one timeline. Free includes seven days of analytics and 500 tracked scans each month.</p>
+            <p className="mt-3 text-sm"><Link className="underline" href="/#pricing">Compare tracking limits</Link></p>
           </section>
         </div>
         <PublicAd userId={user?.id} />

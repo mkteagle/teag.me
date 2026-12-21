@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
 import { headers } from "next/headers";
 import { findQrCodeById } from "@/lib/db/queries";
@@ -21,7 +21,7 @@ export default async function RedirectPage({
   const qrCode = await findQrCodeById(id);
 
   if (!qrCode) {
-    redirect("/not-found");
+    notFound();
   }
 
   const [requestHeaders, query] = await Promise.all([headers(), searchParams]);

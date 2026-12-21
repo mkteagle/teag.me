@@ -1,3 +1,4 @@
+import { notifyOwner } from "./owner-email";
 import { betterAuth } from "better-auth";
 import { signupAvatar } from "./avatars";
 import { APIError, getOAuthState } from "better-auth/api";
@@ -97,6 +98,9 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        async after(user) {
+          await notifyOwner("account", user.email);
+        },
         async before(user, context) {
           const state = context ? await getOAuthState() : null;
           return { data: { ...user, image: signupAvatar(state?.portraitPreference, user.image) } };

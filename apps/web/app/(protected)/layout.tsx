@@ -4,6 +4,8 @@ import { Footer } from "@/components/layout/footer";
 import { requireUser } from "@/lib/auth-session";
 import { isAdmin } from "@/lib/auth-utils";
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function ProtectedLayout({
   children,
 }: {

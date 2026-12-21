@@ -17,6 +17,7 @@ const sora = Sora({
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
+  preload: false,
 });
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://teag.me";
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
     siteName: "Teag.me",
     images: [
       {
-        url: "/og-image.png", // Replace with your actual image path
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "Teag.me - QR Code Generation and Tracking",
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
     title: "teag.me | QR Code Generator and Scan Tracking",
     description:
       "Create QR codes, shorten links, and track scans for free. Free accounts may see ads. Sign in with Pro to remove ads and unlock deeper analytics.",
-    images: ["/og-image.png"], // Replace with your actual image path
+    images: ["/og-image.png"],
   },
   icons: {
     icon: [

@@ -38,7 +38,7 @@ test("expiration blocks reads, retries storage failures and cascades scans", { s
         base64 text, "routingUrl" text, "logoUrl" text, "logoSize" integer, archived boolean DEFAULT false,
         "ogTitle" text, "ogDescription" text, "ogImage" text, "createdAt" timestamptz, "updatedAt" timestamptz);
       CREATE TABLE "Scan" (id text, "qrCodeId" text REFERENCES "QRCode" ON DELETE CASCADE,
-        timestamp timestamptz DEFAULT now(), country text);
+        timestamp timestamptz DEFAULT now(), country text, device text, "userAgent" text);
       INSERT INTO "QRCode" (id) VALUES ('permanent');
     `);
     for (const file of ["0003_monthly_scan_usage", "0006_qr_expiration"]) {

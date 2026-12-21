@@ -1,8 +1,12 @@
+import { publicMetadata } from "@/lib/public-metadata";
+
+export const metadata = publicMetadata("/terms", "Terms of Service | teag.me", "Read the terms for using the teag.me QR generator, short links and analytics.");
+
 export default function TermsPage() {
   const lastUpdated = new Date("2024-12-05");
 
   return (
-    <div className="min-h-screen p-8 lg:p-12">
+    <main className="min-h-screen p-8 lg:p-12">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-12">
@@ -346,6 +350,6 @@ export default function TermsPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

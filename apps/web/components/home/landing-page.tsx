@@ -110,20 +110,25 @@ export async function LandingPage() {
       <main className="full-bleed">
         <section className="grid items-center gap-9 py-10 sm:py-16 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-20">
           <div className="min-w-0">
-            <h1 className="text-[clamp(2.65rem,5.6vw,5.5rem)] font-extrabold leading-[1.01] tracking-[-0.06em]">
-              QR codes <span className="block">you can track</span>
+            <h1 className="text-[clamp(2.4rem,4.6vw,4.75rem)] font-extrabold leading-[1.01] tracking-[-0.06em]">
+              Change the link without reprinting your QR code.
             </h1>
             <p className="mt-5 max-w-[39ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Create a QR code, share it anywhere, and see what gets scanned. Basic analytics are free.
+              Print one dynamic QR code for your menu, poster or packaging. Update its destination and see how often people scan it.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Button size="lg" asChild className="font-semibold sm:h-14 sm:min-w-48 sm:text-base">
-                <Link href={workspaceHref("/generate")} data-marketing-cta="create_hero"><Plus className="size-5" aria-hidden="true" /> Create QR</Link>
+                <Link href={workspaceHref("/generate")} data-marketing-cta="create_hero"><Plus className="size-5" aria-hidden="true" /> {signedIn ? "Create a QR code" : "Create a free QR code"}</Link>
               </Button>
               <Link href="/scanner" data-marketing-cta="scanner_hero" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:underline">
                 iPhone scanner <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
+            {!signedIn && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                Sign in to save your code. Free includes {PLAN_LIMITS.FREE.maxActiveQrCodes} active codes and {PLAN_LIMITS.FREE.maxScansPerMonth} tracked scans a month.
+              </p>
+            )}
           </div>
 
           <ExampleWorkspace />
@@ -134,6 +139,8 @@ export async function LandingPage() {
             <div key={title}>
               <h2 className="text-xl font-bold tracking-tight">{title}</h2>
               <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">{detail}</p>
+              {title === "Share" && <Link href="/guides/menu-qr-code" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">Make a restaurant menu QR code</Link>}
+              {title === "Track" && <Link href="/docs#codes" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">How to change a printed code’s link</Link>}
             </div>
           ))}
         </section>
@@ -154,6 +161,12 @@ export async function LandingPage() {
               </div>
             ))}
           </div>
+          <details className="mt-6 rounded-2xl border p-5">
+            <summary className="cursor-pointer font-semibold">What happens after {PLAN_LIMITS.FREE.maxScansPerMonth} tracked scans on Free?</summary>
+            <p className="mt-3 max-w-prose leading-relaxed text-muted-foreground">
+              Active codes still open their destinations. Once your account reaches its monthly limit, additional scans won’t appear in analytics until the next month unless you upgrade. Any expiration date you set still applies.
+            </p>
+          </details>
         </section>
       </main>
 

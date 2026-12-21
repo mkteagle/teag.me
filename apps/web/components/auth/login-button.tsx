@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { trackSignIn } from "@/lib/sign-in-tracking";
 import { capture } from "@/lib/posthog";
 
 type Provider = "google" | "github" | "apple";
@@ -33,12 +34,14 @@ export default function LoginButton({
   const [passkeyLoading, setPasskeyLoading] = useState(false);
 
   const handlePasskey = async () => {
+    trackSignIn("started");
     capture("account_sign_in_started", { method: "passkey" });
     try {
       setError(null);
       setPasskeyLoading(true);
       const res = await authClient.signIn.passkey();
       if (res?.error) {
+        trackSignIn("failed");
         capture("account_sign_in_failed", { method: "passkey" });
         setError(res.error.message || "No passkey found for this device.");
         setPasskeyLoading(false);
@@ -46,6 +49,7 @@ export default function LoginButton({
       }
       window.location.href = callbackURL;
     } catch (passkeyError) {
+      trackSignIn("failed");
       capture("account_sign_in_failed", { method: "passkey" });
       console.error("Passkey sign-in failed:", passkeyError);
       setError(
@@ -58,6 +62,7 @@ export default function LoginButton({
   };
 
   const handleLogin = async (provider: Provider) => {
+    trackSignIn("started");
     capture("account_sign_in_started", { method: provider });
     try {
       setError(null);
@@ -67,8 +72,14 @@ export default function LoginButton({
         callbackURL,
         additionalData: portraitPreference ? { portraitPreference } : undefined,
       });
-      if (result.error) capture("account_sign_in_failed", { method: provider });
+      if (result.error) {
+        trackSignIn("failed");
+        capture("account_sign_in_failed", { method: provider });
+        setError(result.error.message || "Sign-in failed. Please try again.");
+        setLoadingProvider(null);
+      }
     } catch (loginError) {
+      trackSignIn("failed");
       capture("account_sign_in_failed", { method: provider });
       console.error("Login failed:", loginError);
       setError(

@@ -32,16 +32,16 @@ export function LegalShell({
       </header>
 
       <article className="mx-auto w-full max-w-[720px] px-5 py-16 sm:py-20">
-        <div className="mb-2 font-mono text-[11px] tracking-[0.1em] text-[#7A8190]">
+        <div className="mb-2 font-mono text-[11px] tracking-[0.1em] text-[#525968]">
           {eyebrow}
         </div>
         <h1 className="mb-2 font-heading text-4xl font-bold tracking-[-0.03em] sm:text-[44px]">
           {title}
         </h1>
-        <p className="mb-10 font-mono text-xs text-[#9AA1AE]">
+        <p className="mb-10 font-mono text-xs text-[#525968]">
           Last updated: {lastUpdated}
         </p>
-        <div className="space-y-9 text-[15px] leading-[1.7] text-[#3C424E] [&_a]:text-accent [&_a:hover]:underline">
+        <div className="space-y-9 text-[15px] leading-[1.7] text-[#3C424E] [&_a:not(.bg-primary)]:text-[#174C42] [&_a:not(.bg-primary)]:underline [&_a]:underline-offset-4">
           {children}
         </div>
       </article>
@@ -65,7 +65,7 @@ export function LegalShell({
               Delete Account
             </Link>
           </div>
-          <div className="font-mono text-[11px] text-[#6B7280]">
+          <div className="font-mono text-[11px] text-[#B6BDC9]">
             © 2026 teag.me
           </div>
         </div>

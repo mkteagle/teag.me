@@ -36,7 +36,7 @@ import { SafetyTeaser } from './components/SafetyTeaser';
 import { ShotHarness } from './components/ShotHarness';
 import { SHOT } from './shot';
 import { createHistoryEntry, useScanHistory, type CaptureSource } from './lib/history';
-import { authClient, signInWithEmail, signInWithProvider, signUpWithEmail, type SocialProvider } from './lib/auth-client';
+import { authClient, signInWithEmail, signInWithProvider, signUpWithEmail, type Preference, type SocialProvider } from './lib/auth-client';
 import { clearCloudHistory, deleteCloudEntry, loadHistoryPage, syncHistory, type HistoryPage, type SyncSummary } from './lib/history-sync';
 import { useProSubscription } from './lib/storekit';
 import { capture, identify, resetAnalytics } from './lib/analytics';
@@ -278,7 +278,7 @@ export default function App() {
       void Linking.getInitialURL().then((url) => {
         if (!active) return;
         initialLinkHandled.current = true;
-        if (!handledLiveLink && !openedNative) handleUrl(url);
+        if (!handledLiveLink && !openedNative) handleUrl(url ?? null);
       }).catch(() => {});
     }
 
@@ -380,9 +380,9 @@ export default function App() {
     }
   }, [updateHistory, userId]);
 
-  const handleSignIn = useCallback(async (provider: SocialProvider) => {
+  const handleSignIn = useCallback(async (provider: SocialProvider, preference: Preference) => {
     capture('account_sign_in_started', { method: provider });
-    const result = await signInWithProvider(provider);
+    const result = await signInWithProvider(provider, preference);
     if (result.error) {
       capture('account_sign_in_failed', { method: provider });
       Alert.alert('Could not sign in', result.error.message || 'Please try again.');
@@ -391,10 +391,10 @@ export default function App() {
     }
   }, []);
 
-  const handleEmailAuth = useCallback(async (mode: 'sign-in' | 'sign-up', values: { name: string; email: string; password: string }) => {
+  const handleEmailAuth = useCallback(async (mode: 'sign-in' | 'sign-up', values: { name: string; email: string; password: string; preference: Preference }) => {
     capture(mode === 'sign-up' ? 'account_create_started' : 'account_sign_in_started', { method: 'email' });
     const result = mode === 'sign-up'
-      ? await signUpWithEmail(values.name, values.email, values.password)
+      ? await signUpWithEmail(values.name, values.email, values.password, values.preference)
       : await signInWithEmail(values.email, values.password);
     if (result.error) {
       capture('account_auth_failed', { mode });
@@ -506,7 +506,7 @@ export default function App() {
           openAccountOnMount={openAccountOnHistory}
           onDelete={deleteHistoryEntry}
           onClear={clearHistory}
-          user={session.data?.user ? { name: session.data.user.name, email: session.data.user.email } : null}
+          user={session.data?.user ?? null}
           sync={sync}
           onSignIn={handleSignIn}
           onEmailAuth={handleEmailAuth}
@@ -608,6 +608,7 @@ export default function App() {
             capture('history_opened', { saved_link_count: history.length });
             setShowHistory(true);
           }}
+          account={session.data?.user}
           onAccount={openAccount}
         >
           {__DEV__ && (

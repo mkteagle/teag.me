@@ -13,14 +13,17 @@ function track(event: string) {
 }
 
 export function TesterSignupForm({
-  seats,
+  initialSeats,
+  capacity,
   groupUrl,
   playUrl,
 }: {
-  seats: number | null;
+  capacity: number;
+  initialSeats: number | null;
   groupUrl?: string;
   playUrl?: string;
 }) {
+  const [seats, setSeats] = useState(initialSeats);
   const [status, setStatus] = useState<"ready" | "saving" | "saved">("ready");
   const [error, setError] = useState("");
   const started = useRef(false);
@@ -34,10 +37,51 @@ export function TesterSignupForm({
     }
     window.addEventListener("pagehide", leave);
     return () => window.removeEventListener("pagehide", leave);
-  }, [seats]);
+  }, []);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    let request: AbortController | undefined;
+
+    async function refresh() {
+      if (document.hidden || request) return;
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const response = await fetch("/api/testers/signup", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const count = response.ok ? (await response.json()).seats : null;
+        if (controller.signal.aborted) return;
+        if (count === 0) {
+          finished.current = true;
+          track("full");
+          window.location.replace("/test/closed");
+        }
+        setSeats(Number.isInteger(count) && count >= 0 ? count : null);
+      } catch {
+        if (!controller.signal.aborted) setSeats(null);
+      } finally {
+        request = undefined;
+      }
+    }
+
+    if (initialSeats === null) void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      request?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [status, initialSeats]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!seats || status !== "ready") return;
     const email = new FormData(event.currentTarget).get("email");
     setStatus("saving");
     setError("");
@@ -131,9 +175,10 @@ export function TesterSignupForm({
         }
       }}
     >
-      <strong>
-        Android · Google Play{" "}
-        {seats !== null && `· ${seats} ${seats === 1 ? "spot" : "spots"} left`}
+      <strong role="status">
+        {seats === null
+          ? "Checking availability… Retrying automatically."
+          : `${seats} of ${capacity} Android tester spots left`}
       </strong>
       <h2>6 months of Pro for testers</h2>
       <p>
@@ -161,7 +206,7 @@ export function TesterSignupForm({
         on my Android phone, stay opted in and installed for 14 days, and send
         feedback.
       </p>
-      <button disabled={status === "saving"}>
+      <button disabled={!seats || status === "saving"}>
         {status === "saving" ? "Saving…" : "Save my spot →"}
       </button>
       {error && <p role="alert">{error}</p>}

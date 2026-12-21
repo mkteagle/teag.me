@@ -396,9 +396,15 @@ export const performanceSamples = pgTable("PerformanceSample", {
 }, table => [index("performance_sample_time").on(table.recordedAt)]);
 
 export const testerSignups = pgTable("TesterSignup", {
+  listedAt: timestamp("listedAt", { withTimezone: true }),
   email: text("email").primaryKey(),
   source: text("source").notNull(),
   approvedUserId: text("approvedUserId").unique(),
   proUntil: timestamp("proUntil", { withTimezone: true }),
   committedAt: timestamp("committedAt", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const adminInbox = pgTable("AdminInbox", {
+  userId: text("userId").primaryKey(),
+  signupsSeenAt: timestamp("signupsSeenAt", { withTimezone: true }).notNull(),
 });

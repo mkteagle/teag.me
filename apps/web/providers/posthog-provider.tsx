@@ -6,6 +6,7 @@ import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { posthogKey } from "@/lib/posthog";
 
+import { trackSignIn } from "@/lib/sign-in-tracking";
 import { analyticsPath } from "@/lib/analytics-path";
 import { onCLS, onINP, onLCP, type Metric } from "web-vitals";
 
@@ -90,6 +91,7 @@ export function PostHogProvider({ children }: { children: ReactNode }) {
     const identifiedUser = posthog.get_property("$user_id");
     if (identifiedUser && identifiedUser !== userId) posthog.reset();
     if (userId && userId !== identifiedUser) posthog.identify(userId);
+    if (userId) trackSignIn("completed");
   }, [isPending, session?.user?.id]);
 
   useEffect(() => {

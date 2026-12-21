@@ -1,0 +1,89 @@
+diff --git a/Package.swift b/Package.swift
+new file mode 100644
+--- /dev/null
++++ b/Package.swift
+@@ -0,0 +1,31 @@
++// swift-tools-version: 6.2
++import PackageDescription
++
++// Expo's SwiftPM plugin builds this manifest through a symlink to this directory at
++// `<app>/ios/build/generated/autolinking/expo/direct/expo-iap`. Relative package paths
++// such as `../ExpoModulesCoreHeaders` resolve against that symlink, not against this directory.
++let package = Package(
++  name: "expo-iap",
++  platforms: [
++    .iOS("16.4")
++  ],
++  products: [
++    .library(name: "ExpoIap", targets: ["ExpoIap"])
++  ],
++  dependencies: [
++    .package(path: "../ExpoModulesCoreHeaders"),
++    .package(url: "https://github.com/hyodotdev/openiap.git", exact: "4.5.0")
++  ],
++  targets: [
++    .target(
++      name: "ExpoIap",
++      dependencies: [
++        .product(name: "ExpoModulesCoreHeaders", package: "ExpoModulesCoreHeaders"),
++        .product(name: "OpenIAP", package: "openiap")
++      ],
++      path: "ios",
++      exclude: ["ExpoIap.podspec"]
++    )
++  ],
++  swiftLanguageModes: [.v5]
++)
+diff --git a/spm.config.json b/spm.config.json
+new file mode 100644
+--- /dev/null
++++ b/spm.config.json
+@@ -0,0 +1,36 @@
++{
++  "products": [
++    {
++      "name": "ExpoIap",
++      "podName": "ExpoIap",
++      "platforms": [
++        "iOS(\"16.4\")"
++      ],
++      "externalDependencies": [
++        "ReactNativeDependencies",
++        "React",
++        "Hermes",
++        "expo-modules-core/ExpoModulesCore"
++      ],
++      "swiftLanguageVersions": [
++        "5"
++      ],
++      "targets": [
++        {
++          "type": "swift",
++          "name": "ExpoIap",
++          "dependencies": [
++            "Hermes",
++            "React",
++            "ReactNativeDependencies",
++            "expo-modules-core/ExpoModulesCore"
++          ],
++          "linkedFrameworks": [
++            "Foundation",
++            "UIKit"
++          ]
++        }
++      ]
++    }
++  ]
++}
+diff --git a/plugin/build/withIAP.js b/plugin/build/withIAP.js
+--- a/plugin/build/withIAP.js
++++ b/plugin/build/withIAP.js
+@@ -713,7 +713,7 @@
+     }
+     else {
+         // Published OpenIAP: the Swift package on iOS, Maven on Android
+-        result = withIapIOS(result, {
++        if (result.ios?.useCocoaPods !== false) result = withIapIOS(result, {
+             enableOnside: includeOnside,
+             iosAlternativeBilling,
+         });

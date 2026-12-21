@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../lib/theme';
 import { Wordmarks } from './branding';
+import { Portrait, type Account } from './Portrait';
 import { Reticle } from './Reticle';
 
 export function ScannerHeader({ onPhotos }: { onPhotos: () => void }) {
@@ -27,11 +28,12 @@ export function ScannerViewfinder({ children }: { children?: ReactNode }) {
   );
 }
 
-export function ScannerActions({ hint, onCreate, onHistory, onAccount, children }: {
+export function ScannerActions({ hint, onCreate, onHistory, onAccount, account, children }: {
   hint: string;
   onCreate: () => void;
   onHistory: () => void;
   onAccount: () => void;
+  account?: Account;
   children?: ReactNode;
 }) {
   return (
@@ -44,7 +46,8 @@ export function ScannerActions({ hint, onCreate, onHistory, onAccount, children 
         <Pressable accessibilityRole="button" style={styles.navButton} onPress={onHistory}>
           <Text style={styles.navLabel}>History</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" style={styles.navButton} onPress={onAccount}>
+        <Pressable accessibilityRole="button" style={[styles.navButton, { flexDirection: 'row', gap: 5 }]} onPress={onAccount}>
+          {account && <Portrait user={account} size={22} />}
           <Text style={styles.navLabel}>Account</Text>
         </Pressable>
       </View>

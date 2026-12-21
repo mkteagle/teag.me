@@ -49,7 +49,7 @@ export function ShotHarness({ shot, onPhotos, subscription }: {
     return (
       <HistoryScreen
         entries={entries}
-        user={{ name: 'Demo account', email: 'demo@example.com' }}
+        user={{ id: 'demo', name: 'Demo account', email: 'demo@example.com' }}
         sync={{ state: 'synced', total: entries.length, limit: 100, plan: 'FREE' }}
         subscription={subscription}
         onBack={noop}

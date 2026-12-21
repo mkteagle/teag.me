@@ -3,6 +3,8 @@ import { LoginPageClient } from "@/components/auth/login-page-client";
 import { isAppleAuthConfigured } from "@/lib/apple-client-secret";
 import { getCurrentUser } from "@/lib/auth-session";
 
+export const metadata = { title: "Sign in | teag.me" };
+
 export default async function LoginPage({
   searchParams,
 }: {

@@ -1,8 +1,12 @@
+import { publicMetadata } from "@/lib/public-metadata";
+
+export const metadata = publicMetadata("/privacy", "Privacy Policy | teag.me", "Learn how teag.me handles account information, QR scan data and analytics.");
+
 export default function PrivacyPage() {
   const lastUpdated = new Date("2026-12-20");
 
   return (
-    <div className="min-h-screen p-8 lg:p-12">
+    <main className="min-h-screen p-8 lg:p-12">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-12">
@@ -491,6 +495,6 @@ export default function PrivacyPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

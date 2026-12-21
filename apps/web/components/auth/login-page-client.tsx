@@ -1,6 +1,5 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
 import { Activity, AlertTriangle, ExternalLink } from "lucide-react";
 import LoginButton from "@/components/auth/login-button";
 import { useDetectInAppBrowser } from "@/hooks/use-detect-in-app-browser";
@@ -16,11 +15,6 @@ export function LoginPageClient({
   callbackURL: string;
 }) {
   const isInAppBrowser = useDetectInAppBrowser();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleOpenBrowser = () => {
     window.location.href = window.location.href;
@@ -58,10 +52,6 @@ export function LoginPageClient({
   return (
     <div
       className="fixed inset-0 flex items-start justify-center overflow-y-auto p-4"
-      style={{
-        opacity: mounted ? 1 : 0,
-        transition: "opacity 0.4s ease",
-      }}
     >
       <div className="relative my-auto w-full max-w-md rounded-[28px] border border-black/10 bg-[hsl(var(--card))] p-8 shadow-[0_24px_80px_rgba(0,0,0,0.08)] md:p-10">
         <div className="mb-8 flex justify-center">
@@ -88,11 +78,11 @@ export function LoginPageClient({
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
           By signing in, you agree to our{" "}
-          <a href="/terms" className="text-accent hover:underline">
+          <a href="/terms" className="text-accent underline underline-offset-2">
             Terms
           </a>{" "}
           and{" "}
-          <a href="/privacy" className="text-accent hover:underline">
+          <a href="/privacy" className="text-accent underline underline-offset-2">
             Privacy Policy
           </a>
           .

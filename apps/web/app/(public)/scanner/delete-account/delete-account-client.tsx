@@ -11,7 +11,7 @@ export function DeleteAccountClient() {
   const [error, setError] = useState("");
 
   if (isPending) {
-    return <p className="text-sm text-[#7A8190]">Checking your account…</p>;
+    return <p className="text-sm text-[#525968]">Checking your account…</p>;
   }
 
   if (deleted) {

@@ -1,5 +1,17 @@
+import { notifyOwner } from "@/lib/owner-email";
 import { NextResponse } from "next/server";
-import { reserveSeat } from "@/lib/testers";
+import { remainingSeats, reserveSeat } from "@/lib/testers";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const headers = { "Cache-Control": "no-store" };
+  try {
+    return NextResponse.json({ seats: await remainingSeats() }, { headers });
+  } catch {
+    return new NextResponse(null, { status: 503, headers });
+  }
+}
 
 // Simple per-IP rate limit (5 requests / hour) using an in-memory Map.
 // LIMITATION: this lives in module scope on a single Vercel function
@@ -82,9 +94,11 @@ export async function POST(request: Request): Promise<NextResponse> {
       body.source === "linkedin" || body.source === "facebook"
         ? body.source
         : "direct";
-    if (!(await reserveSeat(email.toLowerCase(), source))) {
+    const result = await reserveSeat(email.toLowerCase(), source);
+    if (!result) {
       return NextResponse.json({ ok: false }, { status: 409 });
     }
+    if (result === "created") await notifyOwner("tester", email.toLowerCase());
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false }, { status: 503 });

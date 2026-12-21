@@ -1,0 +1,145 @@
+diff --git a/Package.swift b/Package.swift
+new file mode 100644
+--- /dev/null
++++ b/Package.swift
+@@ -0,0 +1,123 @@
++// swift-tools-version: 6.0
++import PackageDescription
++
++let package = Package(
++    name: "RNGoogleMobileAds",
++    platforms: [.iOS("16.4")],
++    products: [
++        .library(name: "RNGoogleMobileAds", targets: ["RNGoogleMobileAds"]),
++    ],
++    dependencies: [
++        .package(url: "https://github.com/googleads/swift-package-manager-google-mobile-ads.git", exact: "13.13.0"),
++        .package(url: "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git", exact: "3.1.0"),
++        .package(name: "ReactNative", path: "../../../../xcframeworks"),
++        .package(name: "React-GeneratedCode", path: "../../../ios"),
++    ],
++    targets: [
++        .target(
++            name: "RNGoogleMobileAds",
++            dependencies: [
++                .product(name: "GoogleMobileAds", package: "swift-package-manager-google-mobile-ads"),
++                .product(name: "GoogleUserMessagingPlatform", package: "swift-package-manager-google-user-messaging-platform"),
++                .product(name: "ReactHeaders", package: "ReactNative"), .product(name: "ReactNativeHeaders", package: "ReactNative"), .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"), .product(name: "ReactAppHeaders", package: "React-GeneratedCode")],
++            path: ".",
++            sources: [
++                "ios/RNGoogleMobileAds/RNGoogleMobileAds-Bridging-Header.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsAppOpenModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsAppOpenModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerComponent.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerComponent.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerEventMapping.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerEventMapping.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerPaidHandlerLifecycle.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerPaidHandlerLifecycle.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsBannerView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsCommon.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsCommon.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsConsentModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsConsentModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsConsentStorage.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsConsentStorage.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenAd.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenAd.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenContentDelegate.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenContentDelegate.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenDismissRecovery.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenDismissRecovery.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenEventDelivery.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsFullScreenEventDelivery.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsIconAdModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsIconAdModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsIconAdView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsIconAdView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsInterstitialModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsInterstitialModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsMediaView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsMediaView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsMultiFormatBannerView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsMultiFormatBannerView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAdRegistry.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAdRegistry.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAdViewLayout.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAdViewLayout.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAssetInteraction.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeAssetInteraction.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsNativeView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsOwnedCallbacks.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsOwnedCallbacks.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsOwnedMappers.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsOwnedMappers.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPictureInPictureModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPictureInPictureModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPoolGeneration.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPoolGeneration.m",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPoolModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsPoolModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsResponseInfo.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsResponseInfo.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsRewardedInterstitialModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsRewardedInterstitialModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsRewardedModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsRewardedModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsSwipeableInterstitialAdModule.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsSwipeableInterstitialAdModule.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsSwipeableInterstitialAdView.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsSwipeableInterstitialAdView.mm",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsWebViewRegistration.h",
++                "ios/RNGoogleMobileAds/RNGoogleMobileAdsWebViewRegistration.m",
++                "ios/RNGoogleMobileAds/common/RNAppModule.h",
++                "ios/RNGoogleMobileAds/common/RNAppModule.mm",
++                "ios/RNGoogleMobileAds/common/RNRCTEventEmitter.h",
++                "ios/RNGoogleMobileAds/common/RNRCTEventEmitter.mm",
++                "ios/RNGoogleMobileAds/common/RNSharedUtils.h",
++                "ios/RNGoogleMobileAds/common/RNSharedUtils.mm",
++                "ios/generated/RNGoogleMobileAdsSpec/ComponentDescriptors.cpp",
++                "ios/generated/RNGoogleMobileAdsSpec/ComponentDescriptors.h",
++                "ios/generated/RNGoogleMobileAdsSpec/EventEmitters.cpp",
++                "ios/generated/RNGoogleMobileAdsSpec/EventEmitters.h",
++                "ios/generated/RNGoogleMobileAdsSpec/Props.cpp",
++                "ios/generated/RNGoogleMobileAdsSpec/Props.h",
++                "ios/generated/RNGoogleMobileAdsSpec/RCTComponentViewHelpers.h",
++                "ios/generated/RNGoogleMobileAdsSpec/RNGoogleMobileAdsSpec-generated.mm",
++                "ios/generated/RNGoogleMobileAdsSpec/RNGoogleMobileAdsSpec.h",
++                "ios/generated/RNGoogleMobileAdsSpec/ShadowNodes.cpp",
++                "ios/generated/RNGoogleMobileAdsSpec/ShadowNodes.h",
++                "ios/generated/RNGoogleMobileAdsSpec/States.cpp",
++                "ios/generated/RNGoogleMobileAdsSpec/States.h",
++                "ios/generated/RNGoogleMobileAdsSpecJSI.h",
++            ],
++            resources: [.process("ios/PrivacyInfo.xcprivacy")],
++            publicHeadersPath: "ios",
++            cSettings: [.define("RCT_NEW_ARCH_ENABLED", to: "1"), .headerSearchPath("ios/generated"), .headerSearchPath("ios/RNGoogleMobileAds"), .headerSearchPath("ios/RNGoogleMobileAds/common"), .headerSearchPath("ios/generated/RNGoogleMobileAdsSpec"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"])],
++            cxxSettings: [.define("RCT_NEW_ARCH_ENABLED", to: "1"), .headerSearchPath("ios/generated"), .headerSearchPath("ios/RNGoogleMobileAds"), .headerSearchPath("ios/RNGoogleMobileAds/common"), .headerSearchPath("ios/generated/RNGoogleMobileAdsSpec"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
++            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Foundation"), .linkedFramework("CoreGraphics"), .linkedFramework("AppTrackingTransparency", .when(platforms: [.iOS]))]
++        ),
++    ],
++    cxxLanguageStandard: .cxx20
++)
+diff --git a/react-native-spm-prefix.h b/react-native-spm-prefix.h
+new file mode 100644
+--- /dev/null
++++ b/react-native-spm-prefix.h
+@@ -0,0 +1,6 @@
++#ifdef __OBJC__
++#import <Foundation/Foundation.h>
++#if __has_include(<UIKit/UIKit.h>)
++#import <UIKit/UIKit.h>
++#endif
++#endif
+diff --git a/RCTFabricComponentsPlugins.h b/RCTFabricComponentsPlugins.h
+new file mode 100644
+--- /dev/null
++++ b/RCTFabricComponentsPlugins.h
+@@ -0,0 +1 @@
++#import <React/RCTFabricComponentsPlugins.h>

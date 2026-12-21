@@ -52,7 +52,7 @@ export function useProSubscription(userId?: string) {
 
   const processPurchase = useCallback(async (purchase: Purchase, owner: string, restoring = false) => {
     const token = purchase.purchaseToken;
-    if (!token || purchase.productId !== PRODUCT_ID || purchase.platform !== Platform.OS) return false;
+    if (!token || purchase.productId !== PRODUCT_ID || purchase.store !== (android ? 'google' : 'apple')) return false;
     if (android && purchase.purchaseState !== 'purchased') {
       setBusy(false);
       setMessage('Your Google Play payment is pending.');
@@ -117,7 +117,7 @@ export function useProSubscription(userId?: string) {
     };
     load();
     const foreground = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && android) load();
+      if (state === 'active') load();
     });
     return () => {
       active = false;
@@ -152,10 +152,10 @@ export function useProSubscription(userId?: string) {
         if (!active) return;
         const match = products?.find((item) => item.id === PRODUCT_ID && item.type === 'subs');
         if (match?.platform === 'ios' && match.displayPrice) setProduct({ price: match.displayPrice });
-        if (match?.platform === 'android' && 'subscriptionOfferDetailsAndroid' in match) {
-          const offer = match.subscriptionOfferDetailsAndroid?.find((item) => item.basePlanId === 'monthly' && !item.offerId);
-          const phase = offer?.pricingPhases.pricingPhaseList.find((item) => item.billingPeriod === 'P1M');
-          if (offer && phase) setProduct({ price: phase.formattedPrice, offerToken: offer.offerToken });
+        if (match?.platform === 'android' && 'subscriptionOffers' in match) {
+          const offer = match.subscriptionOffers?.find((item) => item.basePlanIdAndroid === 'monthly' && item.offerTokenAndroid && item.pricingPhasesAndroid?.pricingPhaseList.length === 1);
+          const phase = offer?.pricingPhasesAndroid?.pricingPhaseList.find((item) => item.billingPeriod === 'P1M');
+          if (offer?.offerTokenAndroid && phase) setProduct({ price: phase.formattedPrice, offerToken: offer.offerTokenAndroid });
         }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : `Could not connect to ${storeName}.`);
@@ -236,6 +236,7 @@ export function useProSubscription(userId?: string) {
     available: storeReady && Boolean(product),
     canRestore: storeReady,
     busy,
+    isFree: current?.plan === 'FREE',
     isPro: current?.plan === 'PRO',
     billingSource: current?.billingSource,
     storeName,

@@ -7,7 +7,10 @@ import type { HistoryEntry } from '../lib/history';
 import { colors, MONO } from '../lib/theme';
 import { challengeDay } from './Challenge';
 import { Wordmarks } from './branding';
-import type { SocialProvider } from '../lib/auth-client';
+import { Portrait, AvatarEditor, PreferencePicker } from './Portrait';
+import { HistoryAd } from './HistoryAd';
+import { Workspace } from './Workspace';
+import type { Preference, SocialProvider } from '../lib/auth-client';
 import type { SyncSummary } from '../lib/history-sync';
 import type { useProSubscription } from '../lib/storekit';
 import { capture } from '../lib/analytics';
@@ -20,10 +23,10 @@ type Props = {
   openAccountOnMount?: boolean;
   onDelete: (clientId: string) => void;
   onClear: () => void;
-  user: { name?: string | null; email: string } | null;
+  user: { id: string; image?: string | null; name?: string | null; email: string } | null;
   sync: SyncSummary;
-  onSignIn: (provider: SocialProvider) => void;
-  onEmailAuth: (mode: 'sign-in' | 'sign-up', values: { name: string; email: string; password: string }) => Promise<boolean>;
+  onSignIn: (provider: SocialProvider, preference: Preference) => void;
+  onEmailAuth: (mode: 'sign-in' | 'sign-up', values: { name: string; email: string; password: string; preference: Preference }) => Promise<boolean>;
   onSignOut: () => void;
   onDeleteAccount: () => Promise<boolean>;
   onSync: () => void;
@@ -53,6 +56,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
   const insets = useSafeAreaInsets();
   const [accountOpen, setAccountOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
+  const [preference, setPreference] = useState<Preference>('');
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -70,7 +74,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
     }
     setSubmitting(true);
     try {
-      if (await onEmailAuth(authMode, { name, email, password })) setAccountOpen(false);
+      if (await onEmailAuth(authMode, { name, email, password, preference })) setAccountOpen(false);
     } catch {
       Alert.alert('Could not reach teag.me', 'Check your connection and try again.');
     } finally {
@@ -114,7 +118,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
         </Pressable>
         <Wordmarks size={16} />
         <Pressable onPress={() => setAccountOpen(true)} hitSlop={12} style={styles.headerAction}>
-          <Text style={styles.accountText}>{user ? 'Account' : 'Sign in'}</Text>
+          {user ? <View accessible accessibilityLabel="Account" style={{ alignSelf: 'flex-end' }}><Portrait user={user} size={34} /></View> : <Text style={styles.accountText}>Sign in</Text>}
         </Pressable>
       </View>
 
@@ -140,14 +144,14 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
             <Text style={styles.headerActionText}>Daily QR challenge · Day {challengeDay()} of 14</Text>
             <Text style={styles.subtitle}>Open today’s code or manage reminders ›</Text>
           </Pressable>
-        ) : null}
+        ) : undefined}
         data={entries}
         keyExtractor={(entry) => entry.clientId}
         contentContainerStyle={entries.length ? styles.list : styles.emptyList}
         showsVerticalScrollIndicator={false}
         onEndReached={onLoadOlder}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={loadingOlder ? null : (
+        ListEmptyComponent={loadingOlder ? undefined : (
           <View style={styles.empty}>
             <View style={styles.emptyIcon}><Text style={styles.emptyGlyph}>↗</Text></View>
             <Text style={styles.emptyTitle}>No links yet</Text>
@@ -157,7 +161,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
             </Pressable>
           </View>
         )}
-        ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.accentInk} /> : null}
+        ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.accentInk} /> : undefined}
         renderItem={({ item: entry }) => (
           <View style={styles.card}>
             <Pressable style={styles.cardMain} onPress={async () => {
@@ -194,6 +198,10 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
           </View>
         )}
       />
+      {user && subscription.isFree && !subscription.busy && sync.plan === 'FREE' &&
+        (sync.state === 'synced' || sync.state === 'limit') && entries.length > 0 && !accountOpen && !proOpen && (
+          <HistoryAd key={user.id} onUpgrade={() => setProOpen(true)} />
+        )}
       <Modal visible={accountOpen} transparent animationType="slide" onRequestClose={() => setAccountOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setAccountOpen(false)}>
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetFrame}>
@@ -203,8 +211,10 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
                 <Text style={styles.accountTitle}>{user ? 'Your account' : 'Keep your links'}</Text>
                 {user ? (
                   <>
+                    <AvatarEditor key={user.id} user={user} />
                     <Text style={styles.accountEmail}>{user.name || user.email}</Text>
                     <Text style={styles.accountBody}>{user.email}{'\n'}Your URL history syncs automatically. Scanning still works offline.</Text>
+                    <Workspace key={user.id} userId={user.id} />
                     {subscription.isPro ? (
                       <>
                         <Pressable style={styles.proActive} onPress={subscription.manage} disabled={!subscription.billingSource}>
@@ -234,6 +244,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
                 ) : (
                   <>
                     <Text style={styles.accountBody}>Scanning stays free with no account. Sign in to back up new links and see your account history on teag.me.</Text>
+                    <PreferencePicker value={preference} change={setPreference} />
                     {authMode === 'sign-up' && (
                       <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={colors.faint} autoCapitalize="words" textContentType="name" />
                     )}
@@ -247,7 +258,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
                     </Pressable>
                     <View style={styles.orRow}><View style={styles.orLine} /><Text style={styles.orText}>OR</Text><View style={styles.orLine} /></View>
                     {(['apple', 'google', 'github'] as SocialProvider[]).map((provider) => (
-                      <Pressable key={provider} style={styles.providerButton} onPress={() => onSignIn(provider)}>
+                      <Pressable key={provider} style={styles.providerButton} onPress={() => onSignIn(provider, preference)}>
                         <Text style={styles.providerButtonText}>Continue with {provider[0].toUpperCase() + provider.slice(1)}</Text>
                       </Pressable>
                     ))}
@@ -267,7 +278,7 @@ export function HistoryScreen({ onChallenge, entries, onBack, openAccountOnMount
                 <Text style={styles.proEyebrow}>TEAG.ME PRO</Text>
                 <Text style={styles.accountTitle}>Keep every link.</Text>
                 <Text style={styles.accountBody}>Free includes 100 cloud-synced URLs. Pro removes that limit and unlocks the full teag.me web toolkit on the same account.</Text>
-                <View style={styles.proFeature}><Text style={styles.proCheck}>✓</Text><Text style={styles.proFeatureText}>Unlimited synced URL history</Text></View>
+                <View style={styles.proFeature}><Text style={styles.proCheck}>✓</Text><Text style={styles.proFeatureText}>Unlimited synced URL history and no ads</Text></View>
                 <View style={styles.proFeature}><Text style={styles.proCheck}>✓</Text><Text style={styles.proFeatureText}>Unlimited dynamic QR codes</Text></View>
                 <View style={styles.proFeature}><Text style={styles.proCheck}>✓</Text><Text style={styles.proFeatureText}>50,000 tracked scans per month</Text></View>
                 {!subscription.isPro && (

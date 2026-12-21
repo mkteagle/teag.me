@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LegalSection, LegalShell } from "@/components/scanner/legal-shell";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "https://teag.me/scanner/terms" },
   title: "Terms of Service | QR Code by teag.me",
   description:
     "Terms for QR Code by teag.me, including the optional auto-renewing teag.me Pro subscription.",

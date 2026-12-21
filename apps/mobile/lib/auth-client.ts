@@ -1,3 +1,4 @@
+import { signupAvatar } from '../../web/lib/avatars';
 import { expoClient } from '@better-auth/expo/client';
 import { createAuthClient } from 'better-auth/react';
 import * as SecureStore from 'expo-secure-store';
@@ -27,18 +28,19 @@ export const authClient = createAuthClient({
   ],
 });
 
+export type Preference = '' | 'woman' | 'man';
 export type SocialProvider = 'apple' | 'google' | 'github';
 
-export async function signInWithProvider(provider: SocialProvider) {
-  return authClient.signIn.social({ provider, callbackURL: '/' });
+export async function signInWithProvider(provider: SocialProvider, portraitPreference: Preference) {
+  return authClient.signIn.social({ provider, callbackURL: '/', additionalData: portraitPreference ? { portraitPreference } : undefined });
 }
 
 export async function signInWithEmail(email: string, password: string) {
   return authClient.signIn.email({ email: email.trim(), password });
 }
 
-export async function signUpWithEmail(name: string, email: string, password: string) {
-  return authClient.signUp.email({ name: name.trim(), email: email.trim(), password });
+export async function signUpWithEmail(name: string, email: string, password: string, preference: Preference) {
+  return authClient.signUp.email({ image: signupAvatar(preference), name: name.trim(), email: email.trim(), password });
 }
 
 async function fetchWithCookie(cookie: string, path: string, init: RequestInit = {}) {

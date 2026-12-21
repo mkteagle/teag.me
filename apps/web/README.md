@@ -40,3 +40,9 @@ Apply migration `0006_qr_expiration` through the normal web build before activat
 ```sh
 pnpm cleanup:deploy
 ```
+
+## Owner notifications
+
+Apply migration `0013_owner_notifications` with the web build. The workspace bell is for admins. Account counts start at migration for existing admins and are marked read individually. Existing unapproved Android testers appear until an admin marks them added or grants Pro. Add them in Google Play first. Marking them added updates the shared queue only.
+
+For optional immediate signup emails set all three server variables in the web deployment. Use `RESEND_API_KEY` for a Resend sending key, `OWNER_ALERT_FROM` for a verified sender and `OWNER_ALERT_EMAIL` for a private owner mailbox. The mailbox receives signup addresses, including unverified submissions. Delivery is best effort with no retries. Leave these unset in previews to avoid sending test data.

@@ -8,12 +8,15 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "useCocoaPods": false,
       "supportsTablet": true,
       "bundleIdentifier": "me.teag.scanner",
       "appleTeamId": "L2T2KBN2GC",
       "associatedDomains": ["applinks:teag.me"],
       "buildNumber": "9",
       "infoPlist": {
+        "GADApplicationIdentifier": "ca-app-pub-6302416270975264~5099073842",
+        "GADDelayAppMeasurementInit": true,
         "CFBundleDisplayName": "teag.me",
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -54,7 +57,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "teag.me reads a QR code from a photo you choose. The image is decoded on your device and never uploaded.",
+          "photosPermission": "Scan QR photos on your device or choose a profile photo to upload when you save.",
           "microphonePermission": false
         }
       ],
@@ -67,7 +70,6 @@
         { "granularPermissions": [], "savePhotosPermission": "teag.me saves the QR codes you create to Photos." }
       ],
       "./plugins/with-android-scanner",
-      "./plugins/with-ios-scene",
       "./plugins/with-scanner-controls"
     ]
   }
