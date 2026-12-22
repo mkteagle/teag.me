@@ -1,3 +1,5 @@
+import { scannerStoreUrls } from "@/lib/scanner-stores";
+
 export function ProductSchema({ scanner = false }: { scanner?: boolean }) {
   const url = scanner ? "https://teag.me/scanner" : "https://teag.me/";
   const app = {
@@ -5,8 +7,8 @@ export function ProductSchema({ scanner = false }: { scanner?: boolean }) {
     name: scanner ? "QR Code by teag.me" : "teag.me QR Code Generator",
     url,
     applicationCategory: "UtilitiesApplication",
-    operatingSystem: scanner ? "iOS" : "Web",
-    ...(scanner && { downloadUrl: "https://apps.apple.com/app/id6784932487" }),
+    operatingSystem: scanner ? ["iOS", "Android"] : "Web",
+    ...(scanner && { downloadUrl: Object.values(scannerStoreUrls) }),
     offers: [
       { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", url: url + "#pricing" },
       { "@type": "Offer", name: "Pro monthly", price: "2.99", priceCurrency: "USD", url: url + "#pricing" },

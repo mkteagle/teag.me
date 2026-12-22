@@ -2,20 +2,20 @@ import { ProductSchema } from "@/components/product-schema";
 import { publicMetadata } from "@/lib/public-metadata";
 import Image from "next/image";
 import Link from "next/link";
-import { AppStoreBadge, ScannerWordmark } from "@/components/scanner/scanner-brand";
+import { scannerStoreUrls } from "@/lib/scanner-stores";
+import { ScannerStoreBadge, ScannerWordmark } from "@/components/scanner/scanner-brand";
 
 export const metadata = publicMetadata(
   "/scanner",
-  "iPhone QR Code Scanner for Photos and Screenshots | teag.me",
-  "Scan QR codes from the camera or a screenshot on iPhone. Preview the destination before opening it, without uploading your photo.",
+  "QR Code Scanner for iPhone and Android | teag.me",
+  "Scan QR codes from the camera or a screenshot on iPhone and Android. Preview the destination before opening it, without uploading your photo.",
 );
 
-const storeUrl = "https://apps.apple.com/app/id6784932487";
 const supportEmail = "support@kindlingsignal.com";
 
 const features = [
   ["Preview the destination", "See the domain and full URL before you decide to open it."],
-  ["Scan a screenshot on iPhone", "Tap Photos in the scanner, choose the screenshot, then review the link. The image stays on your phone."],
+  ["Scan a screenshot", "Tap Photos in the scanner, choose the screenshot, then review the link. The image stays on your phone."],
   ["Create and track codes", "Make a static code without an account, or sign in to create editable teag.me codes and see scan analytics."],
 ];
 
@@ -30,7 +30,7 @@ export default function ScannerPage() {
             <Link href="#details" className="hover:text-accent">Features</Link>
             <Link href="#pricing" className="hover:text-accent">Pricing</Link>
             <Link href="#support" className="hover:text-accent">Support</Link>
-            <a href={storeUrl} className="hidden hover:text-accent sm:inline" data-marketing-cta="app_store_header">Get the app</a>
+            <Link href="#download" className="hidden hover:text-accent sm:inline">Get the app</Link>
           </nav>
         </div>
       </header>
@@ -39,9 +39,12 @@ export default function ScannerPage() {
           <div>
             <h1 className="max-w-[13ch] text-[clamp(2.5rem,6vw,5.1rem)] font-extrabold leading-[0.98] tracking-[-0.065em]">See where a QR code goes</h1>
             <p className="mt-5 max-w-[39ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Scan with your iPhone and preview the destination before opening it. You can also create and share your own codes.
+              Scan with your iPhone or Android phone and preview the destination before opening it. You can also create and share your own codes.
             </p>
-            <div className="mt-7"><AppStoreBadge href={storeUrl} analyticsAction="app_store_hero" /></div>
+            <div id="download" className="mt-7 flex flex-wrap gap-3">
+              <ScannerStoreBadge store="apple" href={scannerStoreUrls.apple} analyticsAction="app_store_hero" />
+              <ScannerStoreBadge store="google" href={scannerStoreUrls.google} analyticsAction="google_play_hero" />
+            </div>
             <p className="mt-3 text-sm text-muted-foreground">Free to scan and create static codes.</p>
           </div>
           <div className="mx-auto w-full max-w-[290px] overflow-hidden rounded-[26px] border bg-card">
@@ -64,7 +67,10 @@ export default function ScannerPage() {
             <h3 className="text-lg font-bold">teag.me Pro</h3>
             <p className="my-3 text-3xl font-extrabold">$2.99 <span className="text-sm font-medium text-muted-foreground">per month</span></p>
             <p className="mb-5 text-sm text-muted-foreground">Unlimited synced history and active dynamic codes, with up to 50,000 tracked scans per month.</p>
-            <AppStoreBadge href={storeUrl} analyticsAction="app_store_pricing" />
+            <div className="flex flex-wrap gap-3">
+              <ScannerStoreBadge store="apple" href={scannerStoreUrls.apple} analyticsAction="app_store_pricing" />
+              <ScannerStoreBadge store="google" href={scannerStoreUrls.google} analyticsAction="google_play_pricing" />
+            </div>
           </div>
         </section>
 
